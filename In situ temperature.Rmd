@@ -1,0 +1,1609 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+#Temperature
+```{r}
+d<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/KBQ UK STR data/Keys Temp data for Kristen_LC_MLRF_CRX.csv", strip.white=T)
+d$Date<- as.Date(d$Date, format = "%m/%d/%Y")
+d_long <- d %>%
+  pivot_longer(cols = 2:4, names_to = "Site", values_to = "Temperature") %>%
+  filter(Date >= as.Date("1988-01-01"))
+d_long <- d_long %>%
+  mutate(Site = case_when(
+    Site == "Molasses.Reef" ~ "Molasses Reef",
+    Site == "Little.Conch" ~ "Little Conch",
+    Site == "Cheeca.Rocks" ~ "UKI1",
+    TRUE ~ Site  # Keep other names unchanged
+  ))
+d_long$Site <-as.factor(d_long$Site)
+d_long
+```
+```{r}
+#hobo_temp_all_sum$Treatment <- factor(hobo_temp_all_sum$Treatment, levels=c("Limu","Control"))
+temp_all<-ggplot(d_long, aes(y=Temperature, x=Date, color=Site))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_line(size=1)+
+  facet_wrap(~Site, nrow=3)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  scale_y_continuous(expression(Temperature~(degree~C)),limits=c(18,33), breaks=c(18,21,24,27,30,33))+
+  #geom_hline(yintercept = 29.4, linetype="dashed", color = 'black', size=0.7, show.legend = TRUE)+
+  #geom_hline(yintercept = 30.4, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  scale_color_manual("Site", values=c("Molasses Reef"= '#542788', "Little Conch"="#8073ac", "UKI1"="#b35806"))+
+  #scale_fill_manual("Treatment", values=c("Control"= '#9ecae1', "Limu"="#a50f15"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+temp_all
+```
+##Molasses Reef
+```{r}
+d_long_mr<-d_long %>%
+  filter(d_long$Site=="Molasses Reef")
+d_long_mr
+```
+###Overall figure
+```{r}
+#hobo_temp_all_sum$Treatment <- factor(hobo_temp_all_sum$Treatment, levels=c("Limu","Control"))
+temp_all_mr<-ggplot(d_long_mr, aes(y=Temperature, x=Date, color=Site))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_line(size=1, color='#542788')+
+  #facet_wrap(~Site, nrow=3)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  scale_x_date(date_labels = "%Y", date_breaks = "1 year")+
+  scale_y_continuous(expression(Temperature~(degree~C)),limits=c(18,33), breaks=c(18,21,24,27,30,33))+
+  geom_hline(yintercept = 29.4, linetype="dashed", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_hline(yintercept = 30.4, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  #scale_color_manual("Site", values=c("Molasses Reef"= '#542788', "Little Conch"="#8073ac", "UKI1"="#b35806"))+
+  #scale_fill_manual("Treatment", values=c("Control"= '#9ecae1', "Limu"="#a50f15"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12, angle=90),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+temp_all_mr
+```
+
+
+```{r}
+d_long_mr$year <- format(d_long_mr$Date, "%Y")  
+d_long_mr
+```
+
+###DHW
+```{r}
+d_long_mr<-d_long_mr%>%
+  mutate(Hotspot= ifelse(Temperature >=30.4, Temperature-29.4, 0))
+d_long_mr
+```
+```{r}
+calculate_dhw <- function(x) {
+  n <- length(x)  # Number of elements in the rolling window
+  result <- numeric(n)  # Initialize a vector to store the results
+  
+  # Iterate over each element in the rolling window
+  for (i in 84:n) {
+    # Calculate the sum of the past 7 days of "Hotspot"
+    sum_hotspot <- sum(x[(i - 84 + 1):i], na.rm = TRUE)  # Handle missing values with na.rm = TRUE
+    
+    # Calculate DHW using the provided formula
+    result[i] <- ifelse(sum_hotspot >= 1, sum_hotspot / 7, 0)
+  }
+  
+  return(result)
+}
+```
+
+```{r}
+d_long_mr <- d_long_mr %>%
+  #dplyr::group_by(Site2, Depth) %>%
+  dplyr::mutate(DHW = calculate_dhw(Hotspot)) %>%
+  #dplyr::summarize(max_value = max(DHW, na.rm = TRUE))%>%
+  dplyr::ungroup()
+data.frame(d_long_mr)
+d_long_mr
+```
+
+```{r}
+d_long_mr_max<- d_long_mr %>%
+  dplyr::group_by(year) %>%
+  dplyr::summarize(max_value = max(DHW, na.rm = TRUE))
+d_long_mr_max
+```
+
+```{r}
+DHWfig_mr<-ggplot(d_long_mr, aes(x = Date, y = DHW)) +
+  #geom_area(aes(y=DHW), alpha=0.4) +
+  geom_line(color="#542788",size=0.75, alpha=0.8, na.rm = TRUE)+
+  geom_ribbon(aes(ymin = 0, ymax =DHW), fill = "#542788", alpha = 0.3) +
+  #facet_wrap(~ Site2, nrow=1) +
+  scale_x_date(limits = as.Date(c("1988-01-01", "2020-12-31")), 
+    date_labels = "%Y",  # Format for the date labels
+    date_breaks = "1 year")+
+  scale_y_continuous(expression(Degree~heating~weeks~(degree~C-weeks)),limits=c(0,12), breaks=c(0,2,4,6,8,10,12))+
+  #scale_color_manual("Depth", values = c("Reef Flat"="#c7e9b4","Shallow"="#c7e9b4","Deep" = "#08306b"))+
+  #scale_fill_manual("Depth", values = c("Reef Flat"="#c7e9b4","Shallow"="#c7e9b4","Deep" = "#08306b"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12, angle=90),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.7),
+        panel.background= element_rect(fill=NA, color='black'),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_text(vjust=0.5, size=12),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title=element_blank(),
+        legend.position = "none")
+DHWfig_mr
+```
+
+```{r}
+d_1<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/KBQ UK STR data/FLK_upper_04m_sn5006_tag1120_uki1_2016-12-15_2019-11-15_processed.csv", strip.white=T)
+#d_1$Date<- as.Date(pam_1$Date, format = "%d/%m/%Y")
+d_1<- plyr::rename(d_1, c("UTCDateTime"="Date_Time"))
+d_1$Date <- as.Date(d_1$Date_Time) 
+d_1$Time <- format(as.POSIXct(d_1$Date_Time, format="%Y-%m-%d %H:%M:%S"), "%H:%M:%S")
+d_1$Date_Time<- as.POSIXct(d_1$Date_Time, format="%Y-%m-%d %H:%M:%S")
+d_1$Site <- "UKI1"
+d_1$Site <- as.factor(d_1$Site)
+d_1
+```
+
+```{r}
+d_2<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/KBQ UK STR data/FLK_upper_05m_sn5058_little-conch_2016-2019.csv", strip.white=T)
+d_2<- plyr::rename(d_2, c("TEMP_C"="Temperature", "TIMESTAMP"="Date", "HOUR"="Time"))
+d_2$Date_Time <- as.POSIXct(paste(d_2$Date, d_2$Time), format="%Y-%m-%d %H:%M")
+d_2$Date<- as.Date(d_2$Date, format = "%Y-%m-%d")
+d_2$Site <- "Little Conch"
+d_2$Site <- as.factor(d_2$Site)
+d_2
+```
+
+```{r}
+d_3<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/KBQ UK STR data/FLK_upper_05m_sn5058_tag1122_little-conch-uko2_2016-12-15_2019-11-15_processed.csv", strip.white=T)
+d_3<- plyr::rename(d_3, c("UTCDateTime"="Date_Time"))
+d_3$Date <- as.Date(d_3$Date_Time) 
+d_3$Time <- format(as.POSIXct(d_3$Date_Time, format="%Y-%m-%d %H:%M:%S"), "%H:%M:%S")
+d_3$Date_Time<- as.POSIXct(d_3$Date_Time, format="%Y-%m-%d %H:%M:%S")
+d_3$Site <- "Little Conch"
+d_3$Site <- as.factor(d_3$Site)
+d_3
+```
+
+```{r}
+d_4<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/KBQ UK STR data/SBE56_04464_UKI1_2015-2016.csv", strip.white=T)
+d_4<- plyr::rename(d_4, c("Timestamp"="Date_Time"))
+d_4$Date<- as.Date(d_4$Date, format = "%m/%d/%Y")
+d_4$Date_Time<- as.POSIXct(d_4$Date_Time, format="%m/%d/%Y %H:%M:%S")
+d_4$Site <- "UKI1"
+d_4$Site <- as.factor(d_4$Site)
+d_4
+```
+
+```{r}
+d_5<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/KBQ UK STR data/SBE56_04466_UKO2_2015-2016.csv", strip.white=T)
+d_5<- plyr::rename(d_5, c("Timestamp"="Date_Time"))
+d_5$Date<- as.Date(d_5$Date, format = "%m/%d/%Y")
+d_5$Date_Time<- as.POSIXct(d_5$Date_Time, format="%m/%d/%Y %H:%M:%S")
+d_5$Site <- "Little Conch"
+d_5$Site <- as.factor(d_5$Site)
+d_5
+```
+
+```{r}
+d_6<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/KBQ UK STR data/str-ncrmp-keys-upp-05m-sn2747-LittleConch-UKO2_2013-2016.csv", strip.white=T)
+d_6<- plyr::rename(d_6, c("TEMP_C"="Temperature", "TIMESTAMP"="Date", "HOUR"="Time"))
+d_6$Date_Time <- as.POSIXct(paste(d_6$Date, d_6$Time), format="%m/%d/%y %H:%M")
+d_6$Date<- as.Date(d_6$Date, format = "%m/%d/%y")
+d_6$Site <- "Little Conch"
+d_6$Site <- as.factor(d_6$Site)
+d_6
+```
+
+```{r}
+d_7<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/KBQ UK STR data/NCRMP STRs for KBQ_LConch.csv", strip.white=T)
+d_7<- plyr::rename(d_7, c("Local.date.time"="Date_Time"))
+d_7$Date_Time <- as.POSIXct(paste(d_7$Date, d_7$Time), format="%m/%d/%y %H:%M")
+d_7$Date<- as.Date(d_7$Date, format = "%m/%d/%y")
+d_7$Time <- format(as.POSIXct(d_7$Date_Time, format="%Y-%m-%d %H:%M:%S"), "%H:%M:%S")
+d_7$Site <- "Little Conch"
+d_7$Site <- as.factor(d_7$Site)
+d_7
+```
+
+```{r}
+d_all<-merge(d_1, d_2, by = c("Date", "Time", "Date_Time", "Site", "Temperature"), all=T)
+d_all<-merge(d_3, d_all, by = c("Date", "Time", "Date_Time", "Site", "Temperature"), all=T)
+d_all<-merge(d_4, d_all, by = c("Date", "Time", "Date_Time", "Site", "Temperature"), all=T)
+d_all<-merge(d_5, d_all, by = c("Date", "Time", "Date_Time", "Site", "Temperature"), all=T)
+d_all<-merge(d_6, d_all, by = c("Date", "Time", "Date_Time", "Site", "Temperature"), all=T)
+d_all<-merge(d_7, d_all, by = c("Date", "Time", "Date_Time", "Site", "Temperature"), all=T)
+d_all <- d_all[, 1:5]
+unique(d_all$Site)
+d_all
+```
+```{r}
+d_lc<- d_all %>%
+  dplyr::filter(d_all$Site == "Little Conch") %>%
+  dplyr::mutate(Hour = sprintf("%02d", hour(Date_Time))) %>% 
+  dplyr::group_by(Date, Hour) %>%
+  dplyr::summarise(Mean_Temp = mean(Temperature, na.rm = TRUE),
+                   .groups = "drop") %>%
+  dplyr::mutate(Date_Time = as.POSIXct(paste(Date, Hour, "00", sep = " "), format="%Y-%m-%d %H %M", tz="UTC"))
+d_lc$year <- format(d_lc$Date, "%Y")  
+d_lc
+d_uki1<- d_all %>%
+  filter(d_all$Site == "UKI1") %>%
+  dplyr::mutate(Hour = sprintf("%02d", hour(Date_Time))) %>% 
+  dplyr::group_by(Date, Hour) %>%
+  dplyr::summarise(Mean_Temp = mean(Temperature, na.rm = TRUE),
+                   .groups = "drop") %>%
+  dplyr::mutate(Date_Time = as.POSIXct(paste(Date, Hour, "00", sep = " "), format="%Y-%m-%d %H %M", tz="UTC"))
+d_uki1$year <- format(d_uki1$Date, "%Y")  
+d_uki1
+```
+```{r}
+missing_dates_by_group <- d_all %>%
+  group_by(Site) %>%
+  dplyr::summarise(
+    min_date = min(Date, na.rm = TRUE),  # Min date without NA values
+    max_date = max(Date, na.rm = TRUE),  # Max date without NA values
+    missing_dates = list(setdiff(seq(min(Date, na.rm = TRUE), max(Date, na.rm = TRUE), by = "day"), Date)),
+    .groups = "drop"
+  ) %>%
+  unnest(cols = c(missing_dates)) 
+missing_dates_by_group$missing_dates <- as.Date(missing_dates_by_group$missing_dates, origin = "1970-01-01")
+missing_dates_by_group
+```
+#UKO2 - Little Conch
+###Overall figure - hourly
+```{r}
+#hobo_temp_all_sum$Treatment <- factor(hobo_temp_all_sum$Treatment, levels=c("Limu","Control"))
+temp_fig_lc<-ggplot(d_lc, aes(y=Mean_Temp, x=Date_Time))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_point(size=1,color="#8073ac")+
+  #facet_wrap(~Site, nrow=3)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  scale_x_datetime(limits = as.POSIXct(c("2013-12-04 00:00:00", "2020-12-31 23:59:59")), 
+    date_labels = "%Y",  # Format for the date labels
+    date_breaks = "1 year")+
+  scale_y_continuous(expression(Temperature~(degree~C)),limits=c(18,33), breaks=c(18,21,24,27,30,33))+
+  geom_hline(yintercept = 29.4, linetype="dashed", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_hline(yintercept = 30.4, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  #scale_color_manual("Treatment", values=c("Control"= '#9ecae1', "Limu"="#a50f15"))+
+  #scale_fill_manual("Treatment", values=c("Control"= '#9ecae1', "Limu"="#a50f15"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+temp_fig_lc
+```
+
+###Amplitude
+```{r}
+library(plotrix)
+minmax_lc<-d_lc%>%
+  group_by(year, Date)%>%
+  summarize_at(vars(Mean_Temp), funs(mean, std.error,min, max), na.rm=T)
+minmax_lc$Site<- "lc"
+minmax_lc
+```
+```{r}
+minmax_lc$Temp_amp <- (minmax_lc$max - minmax_lc$min)
+minmax_lc
+```
+
+```{r}
+library(plotrix)
+amp_lc<-minmax_lc%>%
+  group_by(year)%>%
+  summarize_at(vars(Temp_amp), funs(mean,std.error,sd, min, max), na.rm=T)
+amp_lc
+```
+```{r}
+filtered_amp_all <- minmax_lc %>%
+  filter(Date >= as.Date("2017-07-20") & Date <= as.Date("2018-07-26"))
+filtered_amp_all  
+library(Rmisc)
+filtered_amp_all_sum<-summarySE(filtered_amp_all, measurevar="Temp_amp", na.rm=TRUE)
+filtered_amp_all_sum
+```
+
+
+
+```{r}
+ampfiglc<-ggplot(data=subset(minmax_lc, year==c("2016")),  aes(y=Temp_amp, x=year))+
+  #geom_violin(alpha=0.8,color='black', fill="#2166ac")+
+  geom_dotplot(binaxis='y', stackdir='center', binwidth=0.1, alpha=0.8,color="#8073ac", fill="#8073ac")+
+  #geom_boxplot(width=0.01)+
+  geom_point(data=subset(amp_lc, year==c("2016")),aes(y=mean, x=year), size=3,  color='black', fill="black")+
+  #geom_errorbar(data=subset(amp_H5, period==c("A")),aes(ymin=mean-std.error, ymax=mean+std.error))+
+  #geom_linerange(data=subset(amp_H5, period==c("A")),aes(ymin=mean-std.error, ymax=mean+std.error)) +
+  #geom_line(size=1.25,alpha=0.8,color='black')+
+  #geom_ribbon(data=allH5dailyavg,aes(ymin=Temperature_clean-se, ymax=Temperature_clean+se), alpha=0.4)+
+  scale_y_continuous(expression(Diel~temperature~variability~(degree ~ C)), limits=c(0,4), breaks=c(0,1,2,3,4))+
+  #scale_x_date(limits=as.Date(c("2015-09-01","2016-08-01")),date_breaks= "2 month",date_labels = "%b")+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.7),
+        panel.background= element_rect(fill=NA, color='black'),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(vjust=0.5, size=12))
+        #legend.position = 'none')
+ampfiglc
+```
+
+###DHW
+
+```{r}
+d_lc<- plyr::rename(d_lc, c("Mean_Temp"="Temperature"))
+d_long_lc<-d_long %>%
+  filter(d_long$Site=="Little Conch")
+d_long_lc
+```
+
+```{r}
+d_lc_24hr<-merge(d_lc, d_long_lc, by = c("Date", "Temperature"), all=T)
+d_lc_24hr <- d_lc_24hr[-c(1,2), ]
+d_lc_24hr
+```
+
+```{r}
+d_lc_24hr<-d_lc_24hr%>%
+  group_by(Date)%>%
+  summarize_at(vars(Temperature), funs(mean, std.error,min, max), na.rm=T)
+d_lc_24hr <- d_lc_24hr[!is.na(d_lc_24hr$mean), ]
+d_lc_24hr$Site<- "lc"
+d_lc_24hr$year <- format(d_lc_24hr$Date, "%Y")  
+d_lc_24hr
+```
+
+
+```{r}
+d_lc_24hr<-d_lc_24hr%>%
+  mutate(Hotspot= ifelse(mean >=30.8, mean-29.8, 0))
+d_lc_24hr
+```
+
+
+```{r}
+d_lc_24hr <- d_lc_24hr %>%
+  #dplyr::group_by(Site2, Depth) %>%
+  dplyr::mutate(DHW = calculate_dhw(Hotspot)) %>%
+  #dplyr::summarize(max_value = max(DHW, na.rm = TRUE))%>%
+  dplyr::ungroup()
+data.frame(d_lc_24hr)
+d_lc_24hr
+```
+
+```{r}
+DHW_max_d_lc<- d_lc_24hr %>%
+  dplyr::group_by(year) %>%
+  dplyr::summarize(max_value = max(DHW, na.rm = TRUE))
+DHW_max_d_lc
+```
+```{r}
+df_filtered <- d_lc_24hr %>%
+  filter(Date == as.Date("2018-07-26"))
+df_filtered
+```
+
+```{r}
+DHWfig_lc<-ggplot(d_lc_24hr, aes(x = Date, y = DHW)) +
+  #geom_area(aes(y=DHW), alpha=0.4) +
+  geom_line(color="#8073ac",size=0.75, alpha=0.8, na.rm = TRUE)+
+  geom_ribbon(aes(ymin = 0, ymax =DHW), fill = "#8073ac", alpha = 0.3) +
+  #facet_wrap(~ Site2, nrow=1) +
+  scale_x_date(limits = as.Date(c("2010-01-01", "2020-12-31")), 
+    date_labels = "%Y",  # Format for the date labels
+    date_breaks = "1 year")+
+  scale_y_continuous(expression(Degree~heating~weeks~(degree~C-weeks)),limits=c(0,12), breaks=c(0,2,4,6,8,10,12))+
+  #scale_color_manual("Depth", values = c("Reef Flat"="#c7e9b4","Shallow"="#c7e9b4","Deep" = "#08306b"))+
+  #scale_fill_manual("Depth", values = c("Reef Flat"="#c7e9b4","Shallow"="#c7e9b4","Deep" = "#08306b"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12, angle=90),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.7),
+        panel.background= element_rect(fill=NA, color='black'),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_text(vjust=0.5, size=12),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title=element_blank(),
+        legend.position = "none")
+DHWfig_lc
+```
+
+```{r}
+DHWfig_lc_sub<-ggplot(d_lc_24hr, aes(x = Date, y = DHW)) +
+  #geom_area(aes(y=DHW), alpha=0.4) +
+  geom_line(color="#8073ac",size=0.75, alpha=0.8, na.rm = TRUE)+
+  geom_ribbon(aes(ymin = 0, ymax =DHW), fill = "#8073ac", alpha = 0.3) +
+  #facet_wrap(~ Site2, nrow=1) +
+  scale_x_date(limits = as.Date(c("2017-01-01", "2018-12-31")), 
+    date_labels = "%Y",  # Format for the date labels
+    date_breaks = "1 year")+
+  scale_y_continuous(expression(Degree~heating~weeks~(degree~C-weeks)),limits=c(0,20), breaks=c(0,5,10,15,20))+
+  #scale_color_manual("Depth", values = c("Reef Flat"="#c7e9b4","Shallow"="#c7e9b4","Deep" = "#08306b"))+
+  #scale_fill_manual("Depth", values = c("Reef Flat"="#c7e9b4","Shallow"="#c7e9b4","Deep" = "#08306b"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.7),
+        panel.background= element_rect(fill=NA, color='black'),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title=element_blank(),
+        legend.position = "none")
+DHWfig_lc_sub
+```
+
+###Overall figure - daily
+```{r}
+#hobo_temp_all_sum$Treatment <- factor(hobo_temp_all_sum$Treatment, levels=c("Limu","Control"))
+temp_all_lc<-ggplot(d_lc_24hr, aes(y=mean, x=Date))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_line(size=1, color="#8073ac")+
+  #facet_wrap(~Site, nrow=3)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  scale_x_date(date_breaks = "1 year",date_labels = "%Y")+
+  scale_y_continuous(expression(Temperature~(degree~C)),limits=c(18,33), breaks=c(18,21,24,27,30,33))+
+  geom_hline(yintercept = 30.0, linetype="dashed", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_hline(yintercept = 31.0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  #scale_color_manual("Site", values=c("Molasses Reef"= '#542788', "Little Conch"="#8073ac", "UKI1"="#b35806"))+
+  #scale_fill_manual("Treatment", values=c("Control"= '#9ecae1', "Limu"="#a50f15"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12, angle=90),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+temp_all_lc
+```
+###Figure - 2017-2018
+```{r}
+temp_all_lc_sub<-ggplot(d_lc_24hr, aes(y=mean, x=Date))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_line(size=1, color="#8073ac")+
+  #facet_wrap(~Site, nrow=3)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  scale_x_date(date_breaks = "1 year", date_labels = "%Y",limits = as.Date(c("2017-01-01", "2018-12-31")))+
+  scale_y_continuous(expression(Temperature~(degree~C)),limits=c(18,33), breaks=c(18,21,24,27,30,33))+
+  geom_hline(yintercept = 30.0, linetype="dashed", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_hline(yintercept = 31.0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  #scale_color_manual("Site", values=c("Molasses Reef"= '#542788', "Little Conch"="#8073ac", "UKI1"="#b35806"))+
+  #scale_fill_manual("Treatment", values=c("Control"= '#9ecae1', "Limu"="#a50f15"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+temp_all_lc_sub
+```
+
+#UKI1 - Cheeca Rocks
+###Overall figure - hourly
+```{r}
+#hobo_temp_all_sum$Treatment <- factor(hobo_temp_all_sum$Treatment, levels=c("Limu","Control"))
+temp_fig_uki1<-ggplot(d_uki1, aes(y=Mean_Temp, x=Date_Time))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_point(size=1, color="#b35806")+
+  #facet_wrap(~Site, nrow=3)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  scale_x_datetime(limits = as.POSIXct(c("2013-12-04 00:00:00", "2020-12-31 23:59:59")), 
+    date_labels = "%Y",  # Format for the date labels
+    date_breaks = "1 year")+
+  scale_y_continuous(expression(Temperature~(degree~C)),limits=c(18,33), breaks=c(18,21,24,27,30,33))+
+  geom_hline(yintercept = 30.3, linetype="dashed", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_hline(yintercept = 31.3, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  #scale_color_manual("Treatment", values=c("Control"= '#9ecae1', "Limu"="#a50f15"))+
+  #scale_fill_manual("Treatment", values=c("Control"= '#9ecae1', "Limu"="#a50f15"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("UKI1")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+temp_fig_uki1
+```
+###Amplitude
+
+```{r}
+d_uki1$year<-as.factor(d_uki1$year)
+library(plotrix)
+minmax_uki1<-d_uki1%>%
+  group_by(year, Date)%>%
+  summarize_at(vars(Mean_Temp), funs(mean, std.error,min, max), na.rm=T)
+minmax_uki1$Site<- "UKI1"
+minmax_uki1
+```
+```{r}
+minmax_uki1$Temp_amp <- (minmax_uki1$max - minmax_uki1$min)
+minmax_uki1
+```
+
+```{r}
+library(plotrix)
+amp_uki1<-minmax_uki1%>%
+  group_by(year)%>%
+  summarize_at(vars(Temp_amp), funs(mean,std.error,sd, min, max), na.rm=T)
+amp_uki1
+```
+
+```{r}
+filtered_amp_all <- minmax_uki1 %>%
+  filter(Date >= as.Date("2017-07-20") & Date <= as.Date("2018-07-26"))
+filtered_amp_all  
+library(Rmisc)
+filtered_amp_all_sum<-summarySE(filtered_amp_all, measurevar="Temp_amp", na.rm=TRUE)
+filtered_amp_all_sum
+```
+
+
+```{r}
+ampfiguki1<-ggplot(data=subset(minmax_uki1, year==c("2016")),  aes(y=Temp_amp, x=year))+
+  #geom_violin(alpha=0.8,color='black', fill="#2166ac")+
+  geom_dotplot(binaxis='y', stackdir='center', binwidth=0.1, alpha=0.8,color="#b35806", fill="#b35806")+
+  #geom_boxplot(width=0.01)+
+  geom_point(data=subset(amp_uki1, year==c("2016")),aes(y=mean, x=year), size=3,  color='black', fill="black")+
+  #geom_errorbar(data=subset(amp_H5, period==c("A")),aes(ymin=mean-std.error, ymax=mean+std.error))+
+  #geom_linerange(data=subset(amp_H5, period==c("A")),aes(ymin=mean-std.error, ymax=mean+std.error)) +
+  #geom_line(size=1.25,alpha=0.8,color='black')+
+  #geom_ribbon(data=allH5dailyavg,aes(ymin=Temperature_clean-se, ymax=Temperature_clean+se), alpha=0.4)+
+  scale_y_continuous(expression(Diel~temperature~variability~(degree ~ C)), limits=c(0,4), breaks=c(0,1,2,3,4))+
+  #scale_x_date(limits=as.Date(c("2015-09-01","2016-08-01")),date_breaks= "2 month",date_labels = "%b")+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.7),
+        panel.background= element_rect(fill=NA, color='black'),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(vjust=0.5, size=12))
+        #legend.position = 'none')
+ampfiguki1
+```
+
+###DHW
+
+```{r}
+d_uki1<- plyr::rename(d_uki1, c("Mean_Temp"="Temperature"))
+d_long_uki1<-d_long %>%
+  filter(d_long$Site=="UKI1")
+d_long_uki1
+```
+```{r}
+d_uki1_24hr<-merge(d_uki1, d_long_uki1, by = c("Date", "Temperature"), all=T)
+d_uki1_24hr <- d_uki1_24hr[-c(1,2), ]
+d_uki1_24hr
+```
+
+```{r}
+d_uki1_24hr<-d_uki1_24hr%>%
+  group_by(Date)%>%
+  summarize_at(vars(Temperature), funs(mean, std.error,min, max), na.rm=T)
+d_uki1_24hr <- d_uki1_24hr[!is.na(d_uki1_24hr$mean), ]
+d_uki1_24hr$Site<- "uki1"
+d_uki1_24hr$year <- format(d_uki1_24hr$Date, "%Y")  
+d_uki1_24hr
+```
+
+```{r}
+d_uki1_24hr<-d_uki1_24hr%>%
+  mutate(Hotspot= ifelse(mean >=31.3, mean-30.3, 0))
+d_uki1_24hr
+```
+
+
+```{r}
+d_uki1_24hr <- d_uki1_24hr %>%
+  #dplyr::group_by(Site2, Depth) %>%
+  dplyr::mutate(DHW = calculate_dhw(Hotspot)) %>%
+  #dplyr::summarize(max_value = max(DHW, na.rm = TRUE))%>%
+  dplyr::ungroup()
+data.frame(d_uki1_24hr)
+d_uki1_24hr
+```
+
+```{r}
+DHW_max_d_uki1<- d_uki1_24hr %>%
+  dplyr::group_by(year) %>%
+  dplyr::summarize(max_value = max(DHW, na.rm = TRUE))
+DHW_max_d_uki1
+```
+```{r}
+df_filtered <- d_uki1_24hr %>%
+  filter(Date == as.Date("2018-07-26"))
+df_filtered
+```
+
+```{r}
+DHWfig_uki1<-ggplot(d_uki1_24hr, aes(x = Date, y = DHW)) +
+  #geom_area(aes(y=DHW), alpha=0.4) +
+  geom_line(color="#b35806",size=0.75, alpha=0.8, na.rm = TRUE)+
+  geom_ribbon(aes(ymin = 0, ymax =DHW), fill = "#b35806", alpha = 0.3) + 
+  #facet_wrap(~ Site2, nrow=1) +
+  #scale_x_discrete(breaks = c("08-01","11-01","02-01","05-01")) + 
+  scale_x_date(limits = as.Date(c("2010-01-01", "2020-12-31")), 
+    date_labels = "%Y",  # Format for the date labels
+    date_breaks = "1 year")+
+  scale_y_continuous(expression(Degree~heating~weeks~(degree~C-weeks)),limits=c(0,12), breaks=c(0,2,4,6,8,10,12))+
+  #scale_color_manual("Depth", values = c("Reef Flat"="#c7e9b4","Shallow"="#c7e9b4","Deep" = "#08306b"))+
+  #scale_fill_manual("Depth", values = c("Reef Flat"="#c7e9b4","Shallow"="#c7e9b4","Deep" = "#08306b"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12, angle=90),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.7),
+        panel.background= element_rect(fill=NA, color='black'),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_text(vjust=0.5, size=12),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title=element_blank(),
+        legend.position = "none")
+DHWfig_uki1
+```
+
+```{r}
+DHWfig_uki1_sub<-ggplot(d_uki1_24hr, aes(x = Date, y = DHW)) +
+  #geom_area(aes(y=DHW), alpha=0.4) +
+  geom_line(color="#b35806",size=0.75, alpha=0.8, na.rm = TRUE)+
+  geom_ribbon(aes(ymin = 0, ymax =DHW), fill = "#b35806", alpha = 0.3) + 
+  #facet_wrap(~ Site2, nrow=1) +
+  #scale_x_discrete(breaks = c("08-01","11-01","02-01","05-01")) + 
+  scale_x_date(limits = as.Date(c("2017-01-01", "2018-12-31")), 
+    date_labels = "%Y",  # Format for the date labels
+    date_breaks = "1 year")+
+  scale_y_continuous(expression(Degree~heating~weeks~(degree~C-weeks)),limits=c(0,20), breaks=c(0,5,10,15,20))+
+  #scale_color_manual("Depth", values = c("Reef Flat"="#c7e9b4","Shallow"="#c7e9b4","Deep" = "#08306b"))+
+  #scale_fill_manual("Depth", values = c("Reef Flat"="#c7e9b4","Shallow"="#c7e9b4","Deep" = "#08306b"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12, angle=90),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.7),
+        panel.background= element_rect(fill=NA, color='black'),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_text(vjust=0.5, size=12),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title=element_blank(),
+        legend.position = "none")
+DHWfig_uki1_sub
+```
+###Overall figure - daily
+```{r}
+#hobo_temp_all_sum$Treatment <- factor(hobo_temp_all_sum$Treatment, levels=c("Limu","Control"))
+temp_all_oki1<-ggplot(d_uki1_24hr, aes(y=mean, x=Date))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_line(size=1, color="#b35806")+
+  #facet_wrap(~Site, nrow=3)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  scale_x_date(date_breaks = "1 year", date_labels = "%Y",limits = as.Date(c("2010-01-01", "2020-12-31")))+
+  scale_y_continuous(expression(Temperature~(degree~C)),limits=c(18,33), breaks=c(18,21,24,27,30,33))+
+  geom_hline(yintercept = 30.3, linetype="dashed", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_hline(yintercept = 31.3, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  #scale_color_manual("Site", values=c("Molasses Reef"= '#542788', "Little Conch"="#8073ac", "UKI1"="#b35806"))+
+  #scale_fill_manual("Treatment", values=c("Control"= '#9ecae1', "Limu"="#a50f15"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12,angle=90),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+temp_all_oki1
+```
+###Figure - 2017-2018
+```{r}
+#hobo_temp_all_sum$Treatment <- factor(hobo_temp_all_sum$Treatment, levels=c("Limu","Control"))
+temp_all_oki1_sub<-ggplot(d_uki1_24hr, aes(y=mean, x=Date))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_line(size=1, color="#b35806")+
+  #facet_wrap(~Site, nrow=3)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  scale_x_date(date_breaks = "1 year", date_labels = "%Y",limits = as.Date(c("2017-01-01", "2018-12-31")))+
+  scale_y_continuous(expression(Temperature~(degree~C)),limits=c(18,33), breaks=c(18,21,24,27,30,33))+
+  geom_hline(yintercept = 30.3, linetype="dashed", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_hline(yintercept = 31.3, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  #scale_color_manual("Site", values=c("Molasses Reef"= '#542788', "Little Conch"="#8073ac", "UKI1"="#b35806"))+
+  #scale_fill_manual("Treatment", values=c("Control"= '#9ecae1', "Limu"="#a50f15"))+
+  geom_vline(xintercept = as.Date(c("2017-07-27","2017-09-10","2018-07-18")), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+temp_all_oki1_sub
+```
+
+###All daily - Stats for shared time period
+```{r}
+d_lc_24hr<- plyr::rename(d_lc_24hr, c("mean"="Temperature"))
+d_uki1_24hr<- plyr::rename(d_uki1_24hr, c("mean"="Temperature"))
+d_all_24<-merge(d_uki1_24hr, d_long_mr, by = c("Date", "year", "Site", "Temperature", "Hotspot", "DHW"), all=T)
+d_all_24<-merge(d_lc_24hr, d_all_24, by = c("Date", "year", "Site", "Temperature", "Hotspot", "DHW"), all=T)
+d_all_24 <- d_all_24[, 1:6]
+d_all_24_subset <- d_all_24 %>%
+  filter(Date >= as.Date("2012-12-10") & Date <= as.Date("2020-12-31"))
+d_all_24_subset
+```
+```{r}
+library(zoo)
+# Calculate 30-day rolling mean for each site
+df_rolling <- d_all_24_subset %>%
+  group_by(Site) %>%
+  arrange(Date) %>%
+  mutate(Rolling_Mean = rollmean(Temperature, k = 30, fill = NA, align = "right")) 
+
+# Spread data to wide format to compute differences
+df_wide <- df_rolling %>%
+  dplyr::select(Date, Site, Rolling_Mean) %>%
+  pivot_wider(names_from = Site, values_from = Rolling_Mean)
+
+# Compute the rolling mean difference
+df_wide <- df_wide %>%
+  mutate(Temp_Difference = `lc` - `Molasses Reef`)
+
+# Extract the year from the Date column
+df_wide <- df_wide %>%
+  mutate(Year = year(Date))
+
+# Summarize temperature difference by year
+df_summary <- df_wide %>%
+  dplyr::group_by(Year) %>%
+  dplyr::summarise(
+    Mean_Temperature_Difference = mean(Temp_Difference, na.rm = TRUE),
+    SD_Temperature_Difference = sd(Temp_Difference, na.rm = TRUE)
+  )
+
+# View the results
+df_summary
+```
+
+
+###LC v. UKI1 - Stats for shared time period
+```{r}
+temp.lm <- lm(Temperature~Site, data=d_all_24_subset, na.action=na.exclude)
+car::Anova(temp.lm, type=2)
+tukey3<- emmeans(temp.lm, list(pairwise ~ Site), adjust = "tukey")
+tukey3
+```
+```{r}
+d_all_24_nomr <- d_all_24 %>%
+  filter(Site != "Molasses Reef")
+unique(d_all_24_nomr$Site)
+d_all_24_subset_1718 <- d_all_24_nomr %>%
+  filter(Date >= as.Date("2017-01-01") & Date <= as.Date("2018-12-31"))
+d_all_24_subset_1718
+```
+```{r}
+temp.lm <- lm(Temperature~Site, data=d_all_24_subset_1718, na.action=na.exclude)
+car::Anova(temp.lm, type=2)
+tukey3<- emmeans(temp.lm, list(pairwise ~ Site), adjust = "tukey")
+tukey3
+```
+```{r}
+d_all_24_subset_1718_sum <- d_all_24_subset_1718 %>%
+  group_by(Site, year) %>%
+  dplyr::summarise(
+    mean = mean(Temperature, na.rm = TRUE),
+    se = sd(Temperature, na.rm = TRUE) / sqrt(n()),
+    min = min(Temperature, na.rm = TRUE),
+    max = max(Temperature, na.rm = TRUE),
+    n = n()
+  )
+d_all_24_subset_1718_sum
+```
+```{r}
+library(dplyr)
+library(lubridate)
+
+summary_periods <- d_all_24_subset_1718 %>%
+  mutate(
+    period = case_when(
+      Date >= as.Date("2017-06-21") & Date <  as.Date("2017-07-20") ~ "30d_before_2017-07-27",
+      Date >= as.Date("2018-06-25") & Date <  as.Date("2018-07-26") ~ "30d_before_2018-07-18",
+      Date >= as.Date("2017-07-20") & Date <= as.Date("2017-09-30") ~ "2017-07-27_to_2017-09-30",
+      TRUE ~ NA_character_
+    )
+  ) %>%
+  filter(!is.na(period)) %>%
+  group_by(Site, period) %>%
+  dplyr::summarise(
+    mean = mean(Temperature, na.rm = TRUE),
+    min  = min(Temperature, na.rm = TRUE),
+    max  = max(Temperature, na.rm = TRUE),
+    se   = sd(Temperature, na.rm = TRUE) / sqrt(sum(!is.na(Temperature))),
+    n    = sum(!is.na(Temperature)),
+    .groups = "drop"
+  )
+summary_periods
+```
+
+```{r}
+filtered_d_all_24 <- d_all_24_nomr %>%
+  filter(Date >= as.Date("2017-07-20") & Date <= as.Date("2018-07-26"))
+filtered_d_all_24
+```
+```{r}
+library(Rmisc)
+filtered_d_all_24_sum<- filtered_d_all_24 %>%
+  group_by(Site) %>%
+  dplyr::summarise(
+    mean = mean(Temperature, na.rm = TRUE),
+    se = sd(Temperature, na.rm = TRUE) / sqrt(n()),
+    min = min(Temperature, na.rm = TRUE),
+    max = max(Temperature, na.rm = TRUE),
+    n = n()
+  )
+filtered_d_all_24_sum
+```
+
+
+```{r}
+library(cowplot)
+tempcompare<-plot_grid(temp_all_oki1,DHWfig_uki1,ampfiguki1,temp_all_lc,DHWfig_lc,ampfiglc,ncol=3, nrow=2, align="h", axis = "bt") 
+tempcompare
+```
+
+```{r}
+library(cowplot)
+tempcompare_all<-plot_grid(temp_all_oki1,DHWfig_uki1,temp_all_lc,DHWfig_lc,temp_all_mr, DHWfig_mr, ncol=2, nrow=3, align="h", axis = "bt") 
+tempcompare_all
+```
+```{r}
+library(cowplot)
+tempcompare_all<-plot_grid(temp_all_mr, temp_all_lc, temp_all_oki1,DHWfig_mr,DHWfig_lc,DHWfig_uki1,nrow=2, ncol=3, align="h", axis = "bt") 
+tempcompare_all
+```
+
+```{r}
+library(cowplot)
+tempcompare_2<-plot_grid(temp_all_lc,temp_all_lc_sub, DHWfig_lc, DHWfig_lc_sub,temp_all_oki1,temp_all_oki1_sub, DHWfig_uki1,DHWfig_uki1_sub, nrow=3, ncol=3, align="h", axis = "bt") 
+tempcompare_2
+```
+
+
+#PAR
+##UKO2 - Little Conch
+```{r}
+par_uko2_1<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/EcoPAR-476-UKO2-Little-Conch.csv", strip.white=T)
+par_uko2_1$Date<- as.Date(par_uko2_1$Date, format = "%m/%d/%Y")
+par_uko2_1<- plyr::rename(par_uko2_1, c("Timestamp"="Date_Time", "PAR..calc."="PAR"))
+par_uko2_1$Date_Time <- as.POSIXct(par_uko2_1$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_uko2_1
+```
+
+```{r}
+par_uko2_2<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/ecopar-sn392-tag3855-UKO2.csv", strip.white=T)
+par_uko2_2$Date<- as.Date(par_uko2_2$Date, format = "%m/%d/%Y")
+par_uko2_2<- plyr::rename(par_uko2_2, c("Datetime..UTC."="Date_Time", "PAR..calc."="PAR"))
+par_uko2_2$Date_Time <- as.POSIXct(par_uko2_2$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_uko2_2
+```
+
+```{r}
+par_uko2_3<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/EcoPAR-sn476-tag1104-UKO2.csv", strip.white=T)
+par_uko2_3$Date<- as.Date(par_uko2_3$Date, format = "%m/%d/%Y")
+par_uko2_3<- plyr::rename(par_uko2_3, c("Timestamp"="Date_Time", "PAR..calc."="PAR"))
+par_uko2_3$Date_Time <- as.POSIXct(par_uko2_3$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_uko2_3
+```
+
+```{r}
+par_uko2_4<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/EcoPAR-sn477-tag3099-UKO2.csv", strip.white=T)
+par_uko2_4$Date<- as.Date(par_uko2_4$Date, format = "%m/%d/%Y")
+par_uko2_4<- plyr::rename(par_uko2_4, c("Datetime..UTC."="Date_Time", "PAR..calc."="PAR"))
+par_uko2_4$Date_Time <- as.POSIXct(par_uko2_4$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_uko2_4
+```
+
+```{r}
+par_uko2_5<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/EcoPAR-sn478-tag1109-UKO2.csv", strip.white=T)
+par_uko2_5$Date<- as.Date(par_uko2_5$Date, format = "%m/%d/%Y")
+par_uko2_5<- plyr::rename(par_uko2_5, c("Timestamp"="Date_Time", "PAR..calc."="PAR"))
+par_uko2_5$Date_Time <- as.POSIXct(par_uko2_5$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_uko2_5
+```
+```{r}
+par_uko2_all<- merge(par_uko2_1, par_uko2_2, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "X","Serial..."), all = TRUE)
+par_uko2_all<- merge(par_uko2_all, par_uko2_3, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "X","Serial..."), all = TRUE)
+par_uko2_all<- merge(par_uko2_all, par_uko2_4, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "X","Serial..."), all = TRUE)
+par_uko2_all<- merge(par_uko2_all, par_uko2_5, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "X","Serial..."), all = TRUE)
+par_uko2_all$Site <-"UKO2"
+par_uko2_all$Shelf <-"Offshore"
+par_uko2_all <- par_uko2_all %>%
+  relocate(Site, .before = 6)%>%
+  relocate(Shelf, .before = 7)%>%
+  dplyr::select(1:7)
+par_uko2_all
+```
+
+##UKI2 
+```{r}
+par_uki1_1<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/EcoPAR-392-UKI2.csv", strip.white=T)
+par_uki1_1$Date<- as.Date(par_uki1_1$Date, format = "%m/%d/%Y")
+par_uki1_1<- plyr::rename(par_uki1_1, c("Timestamp"="Date_Time", "PAR..calc."="PAR"))
+par_uki1_1$Date_Time <- as.POSIXct(par_uki1_1$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_uki1_1
+```
+
+```{r}
+par_uki1_2<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/EcoPAR-sn388-tag1105-UKI2.csv", strip.white=T)
+par_uki1_2$Date<- as.Date(par_uki1_2$Date, format = "%m/%d/%Y")
+par_uki1_2<- plyr::rename(par_uki1_2, c("Timestamp"="Date_Time", "PAR..calc."="PAR"))
+par_uki1_2$Date_Time <- as.POSIXct(par_uki1_2$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_uki1_2
+```
+
+```{r}
+par_uki1_3<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/ecopar-sn389-tag1103-UKI2.csv", strip.white=T)
+par_uki1_3$Date<- as.Date(par_uki1_3$Date, format = "%m/%d/%Y")
+par_uki1_3<- plyr::rename(par_uki1_3, c("Datetime..UTC."="Date_Time", "PAR..calc."="PAR"))
+par_uki1_3$Date_Time <- as.POSIXct(par_uki1_3$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_uki1_3
+```
+
+```{r}
+par_uki1_4<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/EcoPAR-sn389-tag1108-UKI2.csv", strip.white=T)
+par_uki1_4$Date<- as.Date(par_uki1_4$Date, format = "%m/%d/%Y")
+par_uki1_4<- plyr::rename(par_uki1_4, c("Timestamp"="Date_Time", "PAR..calc."="PAR"))
+par_uki1_4$Date_Time <- as.POSIXct(par_uki1_4$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_uki1_4
+```
+
+```{r}
+par_uki1_5<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/EcoPAR-sn476-tag3098-UKI2.csv", strip.white=T)
+par_uki1_5$Date<- as.Date(par_uki1_5$Date, format = "%m/%d/%Y")
+par_uki1_5<- plyr::rename(par_uki1_5, c("Datetime..UTC."="Date_Time", "PAR..calc."="PAR"))
+par_uki1_5$Date_Time <- as.POSIXct(par_uki1_5$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_uki1_5
+```
+```{r}
+par_uki1_all<- merge(par_uki1_1, par_uki1_2, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "X","Serial..."), all = TRUE)
+par_uki1_all<- merge(par_uki1_all, par_uki1_3, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "X","Serial..."), all = TRUE)
+par_uki1_all<- merge(par_uki1_all, par_uki1_4, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "X","Serial..."), all = TRUE)
+par_uki1_all<- merge(par_uki1_all, par_uki1_5, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "X","Serial..."), all = TRUE)
+par_uki1_all$Site <-"UKI2"
+par_uki1_all$Shelf <-"Inshore"
+par_uki1_all <- par_uki1_all %>%
+  relocate(Site, .before = 6)%>%
+  relocate(Shelf, .before = 7)%>%
+  dplyr::select(1:7)
+par_uki1_all
+```
+
+##UKI1 - Cheeca Rocks
+```{r}
+paruki_buoy_1<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/EcoPAR-477-atBuoy-processed.csv", strip.white=T)
+paruki_buoy_1$Date<- as.Date(paruki_buoy_1$Date, format = "%m/%d/%Y")
+paruki_buoy_1<- plyr::rename(paruki_buoy_1, c("Datetime..UTC."="Date_Time", "PAR..calc."="PAR"))
+paruki_buoy_1$Date_Time <- as.POSIXct(paruki_buoy_1$Date_Time, format="%m/%d/%Y %H:%M:%S")
+paruki_buoy_1
+```
+
+```{r}
+paruki_buoy_2<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/EcoPAR-478-cheeca-buoy.csv", strip.white=T)
+paruki_buoy_2$Date<- as.Date(paruki_buoy_2$Date, format = "%m/%d/%Y")
+paruki_buoy_2<- plyr::rename(paruki_buoy_2, c("Timestamp"="Date_Time", "PAR..calc."="PAR"))
+paruki_buoy_2$Date_Time <- as.POSIXct(paruki_buoy_2$Date_Time, format="%m/%d/%Y %H:%M:%S")
+paruki_buoy_2
+```
+
+```{r}
+paruki_buoy_3<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR data/ecopar-sn388-tag3095-buoy.csv", strip.white=T)
+paruki_buoy_3$Date<- as.Date(paruki_buoy_3$Date, format = "%m/%d/%Y")
+paruki_buoy_3<- plyr::rename(paruki_buoy_3, c("Datetime..UTC."="Date_Time", "PAR..calc."="PAR"))
+paruki_buoy_3$Date_Time <- as.POSIXct(paruki_buoy_3$Date_Time, format="%m/%d/%Y %H:%M:%S")
+paruki_buoy_3
+```
+
+```{r}
+par_uki_buoy_all<- merge(paruki_buoy_1, paruki_buoy_2, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "X","Serial..."), all = TRUE)
+par_uki_buoy_all<- merge(par_uki_buoy_all, paruki_buoy_3, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "X","Serial..."), all = TRUE)
+par_uki_buoy_all$Site <-"UKI1"
+par_uki_buoy_all$Shelf <-"Inshore"
+par_uki_buoy_all <- par_uki_buoy_all %>%
+  relocate(Site, .before = 6)%>%
+  relocate(Shelf, .before = 7)%>%
+  dplyr::select(1:7)
+par_uki_buoy_all
+```
+```{r}
+par_all<- merge(par_uko2_all, par_uki_buoy_all, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "Site", "Shelf"), all = TRUE)
+par_all <- par_all %>%
+  filter(PAR <= 2000, !is.na(PAR))
+par_all
+```
+```{r}
+# Make sure Date column is in Date format
+par_all$Date <- as.Date(par_all$Date)
+
+# Create full sequence from min to max date
+all_dates <- data.frame(Date = seq(min(par_all$Date, na.rm = TRUE),
+                                   max(par_all$Date, na.rm = TRUE),
+                                   by = "day"))
+
+# Find missing dates
+missing_dates_buoy <- anti_join(all_dates, par_uki_buoy_all, by = "Date")
+missing_dates_buoy
+```
+
+
+
+```{r}
+library(Rmisc)
+par_all_site_sum<-summarySE(par_all, measurevar="PAR", groupvars=c("Site"), na.rm=TRUE)
+#specialization_sum <- na.omit(specialization_sum)
+par_all_site_sum
+```
+```{r}
+library(Rmisc)
+par_all_date_sum<-summarySE(par_all, measurevar="PAR", groupvars=c("Site", "Date"), na.rm=TRUE)
+#specialization_sum <- na.omit(specialization_sum)
+par_all_date_sum
+```
+
+```{r}
+par_all_fig<-ggplot(par_all_date_sum, aes(y=PAR, x=Date, color=Site))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_line(size=1)+
+  facet_wrap(~Site, nrow=1)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  scale_x_date(date_breaks = "1 year",date_labels = "%Y")+
+  #scale_y_continuous(expression(Temperature~(degree~C)),limits=c(18,33), breaks=c(18,21,24,27,30,33))+
+  #scale_color_manual("Site", values=c("Molasses Reef"= '#542788', "Little Conch"="#8073ac", "UKI1"="#b35806"))+
+  scale_color_manual("Site", values=c("UKO2"= '#8073ac', "UKI1"="#b35806"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        #legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+par_all_fig
+```
+
+```{r}
+par_all2<- merge(par_uko2_all, par_uki1_all, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "Site", "Shelf"), all = TRUE)
+par_all2<- merge(par_all2, par_uki_buoy_all, by = c("Date","Time", 'Date_Time', "PAR..raw.",'PAR', "Site", "Shelf"), all = TRUE)
+par_all2 <- par_all2 %>%
+  filter(PAR <= 2000, !is.na(PAR)) %>%
+  mutate(
+    year = year(Date),
+    hour = hour(Date_Time),
+    hour_padded = sprintf("%02d", hour),
+    Date_Time2 = as.POSIXct(paste(Date, hour_padded, "00", sep = ":"), format = "%Y-%m-%d:%H:%M")
+  ) 
+par_all2
+par_summary <- par_all2 %>%
+  group_by(Date_Time2, Shelf) %>%
+  dplyr::summarise(Mean_PAR = mean(PAR, na.rm = TRUE), .groups = "drop")
+par_summary
+#str(par_all2)
+```
+
+
+```{r}
+write.csv(par_summary, "Mean PAR by Shelf and Date_Time_KTB.csv")
+```
+
+
+```{r}
+library(Rmisc)
+par_all_site_sum2<-summarySE(par_all2, measurevar="PAR", groupvars=c("Shelf", "year"), na.rm=TRUE)
+#specialization_sum <- na.omit(specialization_sum)
+par_all_site_sum2
+```
+```{r}
+library(Rmisc)
+par_all_date_sum2<-summarySE(par_all2, measurevar="PAR", groupvars=c("Shelf", "Date_Time", "Date"), na.rm=TRUE)
+#specialization_sum <- na.omit(specialization_sum)
+par_all_date_sum2
+```
+```{r}
+par_all_fig2<-ggplot(par_summary, aes(y=Mean_PAR, x=Date_Time2, color=Shelf))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_line(size=0.75, alpha=0.8, na.rm = TRUE)+
+  geom_ribbon(aes(ymin = 0, ymax =Mean_PAR), alpha = 0.3) +
+  #facet_wrap(~Site, nrow=1)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  #scale_x_date(date_breaks = "1 year",date_labels = "%Y")+
+  scale_y_continuous(expression(PAR~(mu~mol~qanta~m^{-2}~s^{-1})), limits=c(0,1750), breaks=c(0,250,500,750,1000,1250,1500,1750))+
+  #scale_color_manual("Site", values=c("Molasses Reef"= '#542788', "Little Conch"="#8073ac", "UKI1"="#b35806"))+
+  scale_color_manual("Shelf", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  geom_vline(xintercept = as.POSIXct(c("2017-07-27","2017-09-10","2018-07-18")), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+par_all_fig2
+```
+
+```{r}
+library(cowplot)
+par_compare<-plot_grid(par_all_fig2,par_all_fig2,par_all_fig2,ncol=3, nrow=2, align="h", axis = "bt") 
+#par_compare<-plot_grid(par_compare,ncol=1, nrow=2, align="h", axis = "bt") 
+par_compare
+
+```
+```{r}
+library(tidyr)
+par_dli<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/PAR Daily Dose.csv", strip.white=T)
+par_dli$Date<- as.Date(par_dli$Date, format = "%m/%d/%Y")
+#paruki_buoy_3<- plyr::rename(paruki_buoy_3, c("Datetime..UTC."="Date_Time", "PAR..calc."="PAR"))
+#paruki_buoy_3$Date_Time <- as.POSIXct(paruki_buoy_3$Date_Time, format="%m/%d/%Y %H:%M:%S")
+par_dli_long <- par_dli %>%
+  pivot_longer(
+    cols = c(Inshore, Offshore),
+    names_to = "Site",
+    values_to = "DLI"
+  )
+par_dli_long
+```
+```{r}
+library(dplyr)
+summary_dli <- par_dli_long %>%
+  mutate(Date = as.Date(Date)) %>%
+  filter(Date >= as.Date("2017-07-20") &
+         Date <= as.Date("2018-07-26")) %>%
+  group_by(Site) %>%
+  dplyr::summarise(
+    mean = mean(DLI, na.rm = TRUE),
+    min  = min(DLI, na.rm = TRUE),
+    max  = max(DLI, na.rm = TRUE),
+    se   = sd(DLI, na.rm = TRUE) / sqrt(sum(!is.na(DLI))),
+    n    = sum(!is.na(DLI)),
+    .groups = "drop"
+  )
+summary_dli
+```
+```{r}
+library(dplyr)
+library(lubridate)
+
+summary_periods <- par_dli_long %>%
+  mutate(
+    period = case_when(
+      Date >= as.Date("2017-06-21") & Date <  as.Date("2017-07-20") ~ "30d_before_2017-07-27",
+      Date >= as.Date("2018-06-25") & Date <  as.Date("2018-07-26") ~ "30d_before_2018-07-18",
+      Date >= as.Date("2017-07-20") & Date <= as.Date("2017-09-30") ~ "2017-07-27_to_2017-09-30",
+      TRUE ~ NA_character_
+    )
+  ) %>%
+  filter(!is.na(period)) %>%
+  group_by(Site, period) %>%
+  dplyr::summarise(
+    mean = mean(DLI, na.rm = TRUE),
+    min  = min(DLI, na.rm = TRUE),
+    max  = max(DLI, na.rm = TRUE),
+    se   = sd(DLI, na.rm = TRUE) / sqrt(sum(!is.na(DLI))),
+    n    = sum(!is.na(DLI)),
+    .groups = "drop"
+  )
+summary_periods
+```
+
+```{r}
+par_all_fig4<-ggplot(par_dli_long, aes(y=DLI, x=Date, color=Site))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_line(size=0.75, alpha=0.8, na.rm = TRUE)+
+  #geom_ribbon(aes(ymin = 0, ymax =Mean_PAR), alpha = 0.3) +
+  #facet_wrap(~Site, nrow=1)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  #scale_x_date(date_breaks = "1 year",date_labels = "%Y")+
+  scale_y_continuous(expression(PAR~daily~dose~(mol~qanta~m^{-2}~s^{-1})))+
+  #scale_color_manual("Site", values=c("Molasses Reef"= '#542788', "Little Conch"="#8073ac", "UKI1"="#b35806"))+
+  scale_color_manual("Site", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  geom_vline(xintercept = as.Date(c("2017-07-27","2017-09-10","2018-07-18")), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+par_all_fig4
+```
+
+```{r}
+library(cowplot)
+par_compare<-plot_grid(par_all_fig4,par_all_fig4,par_all_fig4,ncol=3, nrow=2, align="h", axis = "bt") 
+#par_compare<-plot_grid(par_compare,ncol=1, nrow=2, align="h", axis = "bt") 
+par_compare
+```
+
+```{r}
+library(Rmisc)
+daily_par_dose_filtered <- daily_par_dose %>%
+  filter(Date >= as.Date("2017-07-27") & Date <= as.Date("2018-07-18"))
+daily_par_dose_filtered
+par_all_site_sum3<-summarySE(daily_par_dose_filtered, measurevar="Three_Day_Avg_PAR", groupvars=c("Shelf"), na.rm=TRUE)
+#specialization_sum <- na.omit(specialization_sum)
+par_all_site_sum3
+```
+```{r}
+filtered_par_all2 <- par_all2 %>%
+  filter(Date >= as.Date("2017-07-27") & Date <= as.Date("2018-07-18"))
+filtered_par_all2
+```
+```{r}
+library(Rmisc)
+par_all_site_sum4<-summarySE(filtered_par_all2, measurevar="PAR", groupvars=c("Shelf"), na.rm=TRUE)
+#specialization_sum <- na.omit(specialization_sum)
+par_all_site_sum4
+```
+
+```{r}
+
+```
+
+
+
+
+
+
+###LC v. UKI1 - Stats for shared time period
+```{r}
+PAR.lm <- lm(PAR~Shelf, data=filtered_par_all2, na.action=na.exclude)
+car::Anova(PAR.lm, type=2)
+tukey3<- emmeans(PAR.lm, list(pairwise ~ Shelf), adjust = "tukey")
+tukey3
+```
+
+#pH
+
+##UKO2 - Little Conch
+```{r}
+ph_uko2_1<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/pH data/SeaFET-UKO2-sn020-tag3852.csv", strip.white=T)
+ph_uko2_1$Date<- as.Date(ph_uko2_1$Date, format = "%m/%d/%Y")
+ph_uko2_1<- plyr::rename(ph_uko2_1, c("Datetime"="Date_Time"))
+ph_uko2_1$Date_Time <- as.POSIXct(ph_uko2_1$Date_Time, format="%m/%d/%Y %H:%M:%S")
+#min_date_1 <- min(ph_uko2_1$Date, na.rm = TRUE)
+#max_date_1 <- max(ph_uko2_1$Date, na.rm = TRUE)
+#ph_uko2_1 <- ph_uko2_1 %>%
+  #filter(!(Date %in% c(min_date_1, max_date_1)))
+ph_uko2_1
+```
+
+```{r}
+ph_uko2_2<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/pH data/SeaFET-sn325-tag3097-UKO2.csv", strip.white=T)
+ph_uko2_2$Date<- as.Date(ph_uko2_2$Date, format = "%m/%d/%Y")
+ph_uko2_2<- plyr::rename(ph_uko2_2, c("Datetime"="Date_Time"))
+ph_uko2_2$Date_Time <- as.POSIXct(ph_uko2_2$Date_Time, format="%m/%d/%Y %H:%M:%S")
+#min_date_2 <- min(ph_uko2_2$Date, na.rm = TRUE)
+#max_date_2 <- max(ph_uko2_2$Date, na.rm = TRUE)
+#ph_uko2_2 <- ph_uko2_2 %>%
+  #filter(!(Date %in% c(min_date_2, max_date_2)))
+ph_uko2_2
+ph_uko2_2
+```
+
+```{r}
+ph_uko2_3<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/pH data/SeaFET-sn303-tag1111-UKO2.csv", strip.white=T)
+ph_uko2_3$Date<- as.Date(ph_uko2_3$Date, format = "%m/%d/%Y")
+ph_uko2_3<- plyr::rename(ph_uko2_3, c("Datetime"="Date_Time"))
+ph_uko2_3$Date_Time <- as.POSIXct(ph_uko2_3$Date_Time, format="%m/%d/%Y %H:%M:%S")
+#min_date_3 <- min(ph_uko2_3$Date, na.rm = TRUE)
+#max_date_3 <- max(ph_uko2_3$Date, na.rm = TRUE)
+#ph_uko2_3 <- ph_uko2_3 %>%
+  #filter(!(Date %in% c(min_date_3, max_date_3)))
+ph_uko2_3
+ph_uko2_3
+```
+
+```{r}
+ph_uko2_4<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/pH data/SeaFET-sn049-tag1106-UKO2.csv", strip.white=T)
+ph_uko2_4$Date<- as.Date(ph_uko2_4$Date, format = "%m/%d/%Y")
+ph_uko2_4<- plyr::rename(ph_uko2_4, c("Datetime"="Date_Time"))
+ph_uko2_4$Date_Time <- as.POSIXct(ph_uko2_4$Date_Time, format="%m/%d/%Y %H:%M:%S")
+#min_date_4 <- min(ph_uko2_4$Date, na.rm = TRUE)
+#max_date_4 <- max(ph_uko2_4$Date, na.rm = TRUE)
+#ph_uko2_4 <- ph_uko2_4 %>%
+  #filter(!(Date %in% c(min_date_4, max_date_4)))
+ph_uko2_4
+ph_uko2_4
+```
+
+```{r}
+ph_uko2_5<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/pH data/SeaFET-214-KeysQ-UKO2-tag1102.csv", strip.white=T)
+ph_uko2_5$Date<- as.Date(ph_uko2_5$Date, format = "%m/%d/%Y")
+ph_uko2_5<- plyr::rename(ph_uko2_5, c("Datetime"="Date_Time"))
+ph_uko2_5$Date_Time <- as.POSIXct(ph_uko2_5$Date_Time, format="%m/%d/%Y %H:%M")
+#min_date_5 <- min(ph_uko2_5$Date, na.rm = TRUE)
+#max_date_5 <- max(ph_uko2_5$Date, na.rm = TRUE)
+#ph_uko2_5 <- ph_uko2_5 %>%
+  #filter(!(Date %in% c(min_date_5, max_date_5)))
+ph_uko2_5
+```
+
+```{r}
+ph_uko2_all<- merge(ph_uko2_1, ph_uko2_2, by = c("Header","Date..raw.","Date","Time..raw.","Time","Date_Time","pH_Int","Burst.pH_Int","pH_Ext","Burst.pH_Ext","Temp","Burst.Temp"), all = TRUE)
+ph_uko2_all<- merge(ph_uko2_all, ph_uko2_3, by = c("Header","Date..raw.","Date","Time..raw.","Time","Date_Time","pH_Int","Burst.pH_Int","pH_Ext","Burst.pH_Ext","Temp","Burst.Temp"), all = TRUE)
+ph_uko2_all<- merge(ph_uko2_all, ph_uko2_4, by = c("Header","Date..raw.","Date","Time..raw.","Time","Date_Time","pH_Int","Burst.pH_Int","pH_Ext","Burst.pH_Ext","Temp","Burst.Temp"), all = TRUE)
+ph_uko2_all<- merge(ph_uko2_all, ph_uko2_5, by = c("Header","Date..raw.","Date","Time..raw.","Time","Date_Time","pH_Int","Burst.pH_Int","pH_Ext","Burst.pH_Ext","Temp","Burst.Temp"), all = TRUE)
+ph_uko2_all$Site <-"UKO2"
+ph_uko2_all$Shelf <-"Offshore"
+ph_uko2_all <- ph_uko2_all %>%
+  relocate(Site, .before = 7)%>%
+  relocate(Shelf, .before = 8)%>%
+  dplyr::select(1:14)
+ph_uko2_all <- ph_uko2_all %>%
+  filter(Date < as.Date("2018-02-01") | Date > as.Date("2018-06-01"))
+ph_uko2_all
+```
+##UK12 
+```{r}
+ph_uki2_1<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/pH data/SeaFET-UKI2-sn101-tag3853.csv", strip.white=T)
+ph_uki2_1$Date<- as.Date(ph_uki2_1$Date, format = "%m/%d/%Y")
+ph_uki2_1<- plyr::rename(ph_uki2_1, c("Datetime"="Date_Time"))
+ph_uki2_1$Date_Time <- as.POSIXct(ph_uki2_1$Date_Time, format="%m/%d/%Y %H:%M:%S")
+#min_date_1 <- min(ph_uki2_1$Date, na.rm = TRUE)
+#max_date_1 <- max(ph_uki2_1$Date, na.rm = TRUE)
+#ph_uki2_1 <- ph_uki2_1 %>%
+  #filter(!(Date %in% c(min_date_1, max_date_1)))
+ph_uki2_1
+```
+
+```{r}
+ph_uki2_2<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/pH data/SeaFET-sn103-tag1107-UKI2.csv", strip.white=T)
+ph_uki2_2$Date<- as.Date(ph_uki2_2$Date, format = "%m/%d/%Y")
+ph_uki2_2<- plyr::rename(ph_uki2_2, c("Datetime"="Date_Time"))
+ph_uki2_2$Date_Time <- as.POSIXct(ph_uki2_2$Date_Time, format="%m/%d/%Y %H:%M:%S")
+#min_date_2 <- min(ph_uki2_2$Date, na.rm = TRUE)
+#max_date_2 <- max(ph_uki2_2$Date, na.rm = TRUE)
+#ph_uki2_2 <- ph_uki2_2 %>%
+  #filter(!(Date %in% c(min_date_2, max_date_2)))
+ph_uki2_2
+```
+
+```{r}
+ph_uki2_3<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/pH data/SeaFET-sn101-tag1110-UKI2.csv", strip.white=T)
+ph_uki2_3$Date<- as.Date(ph_uki2_3$Date, format = "%m/%d/%Y")
+ph_uki2_3<- plyr::rename(ph_uki2_3, c("Datetime"="Date_Time"))
+ph_uki2_3$Date_Time <- as.POSIXct(ph_uki2_3$Date_Time, format="%m/%d/%Y %H:%M:%S")
+#min_date_3 <- min(ph_uki2_3$Date, na.rm = TRUE)
+#max_date_3 <- max(ph_uki2_3$Date, na.rm = TRUE)
+#ph_uki2_3 <- ph_uki2_3 %>%
+  #filter(!(Date %in% c(min_date_3, max_date_3)))
+ph_uki2_3
+```
+
+```{r}
+ph_uki2_4<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/pH data/SeaFET-sn053-tag3096-UKI2.csv", strip.white=T)
+ph_uki2_4$Date<- as.Date(ph_uki2_4$Date, format = "%m/%d/%Y")
+ph_uki2_4<- plyr::rename(ph_uki2_4, c("Datetime"="Date_Time"))
+ph_uki2_4$Date_Time <- as.POSIXct(ph_uki2_4$Date_Time, format="%m/%d/%Y %H:%M:%S")
+#min_date_4 <- min(ph_uki2_4$Date, na.rm = TRUE)
+#max_date_4 <- max(ph_uki2_4$Date, na.rm = TRUE)
+#ph_uki2_4 <- ph_uki2_4 %>%
+  #filter(!(Date %in% c(min_date_4, max_date_4)))
+ph_uki2_4
+```
+
+```{r}
+ph_uki2_5<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/pH data/SeaFET-206-KeysQ-UKI2-tag1101.csv", strip.white=T)
+ph_uki2_5$Date<- as.Date(ph_uki2_5$Date, format = "%m/%d/%Y")
+ph_uki2_5<- plyr::rename(ph_uki2_5, c("Datetime"="Date_Time"))
+ph_uki2_5$Date_Time <- as.POSIXct(ph_uki2_5$Date_Time, format="%m/%d/%Y %H:%M:%S")
+#min_date_5 <- min(ph_uki2_5$Date, na.rm = TRUE)
+#max_date_5 <- max(ph_uki2_5$Date, na.rm = TRUE)
+#ph_uki2_5 <- ph_uki2_5 %>%
+  #filter(!(Date %in% c(min_date_5, max_date_5)))
+ph_uki2_5
+```
+
+```{r}
+ph_uki2_all<- merge(ph_uki2_1, ph_uki2_2, by = c("Header","Date..raw.","Date","Time..raw.","Time","Date_Time","pH_Int","Burst.pH_Int","pH_Ext","Burst.pH_Ext","Temp","Burst.Temp"), all = TRUE)
+ph_uki2_all<- merge(ph_uki2_all, ph_uki2_3, by = c("Header","Date..raw.","Date","Time..raw.","Time","Date_Time","pH_Int","Burst.pH_Int","pH_Ext","Burst.pH_Ext","Temp","Burst.Temp"), all = TRUE)
+ph_uki2_all<- merge(ph_uki2_all, ph_uki2_4, by = c("Header","Date..raw.","Date","Time..raw.","Time","Date_Time","pH_Int","Burst.pH_Int","pH_Ext","Burst.pH_Ext","Temp","Burst.Temp"), all = TRUE)
+ph_uki2_all<- merge(ph_uki2_all, ph_uki2_5, by = c("Header","Date..raw.","Date","Time..raw.","Time","Date_Time","pH_Int","Burst.pH_Int","pH_Ext","Burst.pH_Ext","Temp","Burst.Temp"), all = TRUE)
+ph_uki2_all$Site <-"UKI2"
+ph_uki2_all$Shelf <-"Inshore"
+ph_uki2_all <- ph_uki2_all %>%
+  relocate(Site, .before = 7)%>%
+  relocate(Shelf, .before = 8)%>%
+  dplyr::select(1:14)
+ph_uki2_all
+```
+
+```{r}
+ph_all<- merge(ph_uko2_all, ph_uki2_all, by = c("Header","Date..raw.","Date","Time..raw.","Time","Date_Time","pH_Int","Burst.pH_Int","pH_Ext","Burst.pH_Ext","Temp","Burst.Temp", "Site", "Shelf"), all = TRUE)
+ph_all
+```
+
+
+```{r}
+ph_all<- ph_all %>%
+  dplyr::filter(pH_Int >= 7.5) %>% 
+  dplyr::filter(pH_Int <= 8.5) %>% 
+  dplyr::mutate(Hour = sprintf("%02d", hour(Date_Time))) %>% 
+  dplyr::group_by(Date, Hour, Site) %>%
+  dplyr::summarise(pH = mean(pH_Int, na.rm = TRUE),
+                   .groups = "drop") %>%
+  dplyr::mutate(Date_Time = as.POSIXct(paste(Date, Hour, "00", sep = " "), format="%Y-%m-%d %H %M", tz="UTC"))
+ph_all$year <- format(ph_all$Date, "%Y")  
+ph_all
+```
+
+```{r}
+ph_corr<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/Carb Chem Bottle Data.csv", strip.white=T)
+ph_corr$collected_date<- as.Date(ph_corr$collected_date, format = "%Y-%m-%d")
+ph_corr<- plyr::rename(ph_corr, c("collected_date"="Date", "collected_time"="Time", "collected_site"="Site"))
+ph_corr$Date_Time <- as.POSIXct(paste(ph_corr$Date, ph_corr$Time),format = "%Y-%m-%d %H:%M:%S")
+ ph_corr <- ph_corr  %>% 
+  dplyr::mutate(Hour = sprintf("%02d", hour(Date_Time)))%>%
+  dplyr::mutate(Date_Time2 = as.POSIXct(paste(Date, Hour, "00", sep = " "), format="%Y-%m-%d %H %M", tz="UTC"))
+ph_corr$seacarb_estimated_ph<-as.numeric(ph_corr$seacarb_estimated_ph)
+ph_corr
+```
+```{r}
+library(data.table)
+
+# Ensure correct types
+setDT(ph_all)
+setDT(ph_corr)
+ph_all[, Date := as.Date(Date_Time)]
+ph_corr[, Date := as.Date(Date)]
+
+# 1. First reading of each Site-Date for sensor pH
+ph_all_first <- ph_all[order(Date_Time), .SD[1], by = .(Site, Date)]
+
+# 2. Merge to compute offset = sensor - seacarb
+ph_corr_pH <- merge(ph_corr, ph_all_first, by = c("Site", "Date"))
+ph_corr_pH[, correction_offset := pH - seacarb_estimated_ph]
+
+# 3. Keep Site, Date, and correction offset
+corrections <- ph_corr_pH[, .(Site, Date, correction_offset)]
+
+# 4. Rolling join from ph_all to corrections (apply correction FORWARD in time)
+setkey(corrections, Site, Date)
+setkey(ph_all, Site, Date)
+
+# Rolling join: bring in latest correction from calibration date or earlier
+ph_all_with_correction <- corrections[ph_all, on = .(Site, Date), roll = TRUE]
+
+# 5. Apply correction to all pH values using latest available offset
+ph_all_with_correction[, corrected_pH := pH - correction_offset]
+
+# 6. Clean up and restore Date_Time
+result <- ph_all_with_correction[, .(Site, Date_Time, pH, correction_offset, corrected_pH)]
+result <- result %>%
+  filter(as.Date(Date_Time) != as.Date("2017-10-07")) %>%
+  filter(as.Date(Date_Time) != as.Date("2018-02-02"))%>%
+  filter(as.Date(Date_Time) != as.Date("2018-06-28"))#removing dates of instrument swaps
+result
+```
+
+###Figure - 2017-2018
+
+```{r}
+pH_all_fig<-ggplot(result, aes(y=corrected_pH, x=Date_Time, color=Site))+
+  #geom_point(data=cc_merged, aes(y=pH,x=Date_Time, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_line(size=0.75, alpha=0.8, na.rm = TRUE)+
+  #geom_ribbon(aes(ymin = 0, ymax =Mean_PAR), alpha = 0.3) +
+  #facet_wrap(~Site, nrow=1)+
+  #geom_ribbon(aes(ymin=Temperature-se, ymax=Temperature+se), alpha=0.4, color=NA)+
+  scale_x_datetime(date_breaks = "3 months", date_labels = "%Y-%m",limits = as_datetime(c("2017-08-02 00:00:00", "2018-07-31 23:00:00")))+
+  scale_y_continuous(expression(pH))+
+  #scale_color_manual("Site", values=c("Molasses Reef"= '#542788', "Little Conch"="#8073ac", "UKI1"="#b35806"))+
+  scale_color_manual("Site", values=c("UKO2"= '#8073ac', "UKI2"="#b35806"))+
+  #geom_vline(xintercept = as.POSIXct("2024-05-28 12:00"), color = "black", linetype = "dashed", size = 1) +
+  geom_vline(xintercept = as.POSIXct(c("2017-08-02","2017-09-10","2018-07-18")), color = "black", linetype = "dashed", size = 1) +
+  #ggtitle("Little Conch - UKO2")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5,size=12),
+        plot.title = element_text(margin = margin(t = 10, b = 10), hjust=0.5),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.background = element_blank(), 
+        #strip.text = element_blank(),
+        legend.title = element_blank(),
+        legend.position="none",
+        axis.text.y = element_text(vjust=0.5, size=12),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(size=12))
+pH_all_fig
+```
+```{r}
+filtered_ph_all <- ph_all %>%
+  filter(Date >= as.Date("2017-07-27") & Date <= as.Date("2018-07-18"))
+filtered_ph_all
+```
+
+###LC v. UKI1 - Stats for shared time period
+```{r}
+pH.lm <- lm(pH~Site, data=filtered_ph_all, na.action=na.exclude)
+car::Anova(pH.lm, type=2)
+tukey3<- emmeans(pH.lm, list(pairwise ~ Site), adjust = "tukey")
+tukey3
+```
+
+```{r}
+library(Rmisc)
+pH_all_site_sum4<-summarySE(filtered_ph_all, measurevar="pH", groupvars=c("Site"), na.rm=TRUE)
+#specialization_sum <- na.omit(specialization_sum)
+pH_all_site_sum4
+```
+
+```{r}
+library(cowplot)
+par_compare<-plot_grid(par_all_fig4,pH_all_fig,par_all_fig4,ncol=3, nrow=2, align="h", axis = "bt") 
+#par_compare<-plot_grid(par_compare,ncol=1, nrow=2, align="h", axis = "bt") 
+par_compare
+```
+
