@@ -1,0 +1,2938 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+```{r}
+rm(list = ls())
+```
+
+```{r setup, include=FALSE}
+library(dplyr)
+library(tidyr)
+library(Rmisc)
+library(lubridate)
+library(ggplot2)
+library(car)
+library(MASS)
+library(mgcv)
+library(MuMIn)
+library(nlme)
+library(emmeans)
+#library(ggpmisc)
+```
+#Photosynthetic yield
+##Experiment 1
+```{r}
+pam_1<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20170727_IPAM_Ofav_accli.csv", strip.white=T)
+pam_1$Date<- as.Date(pam_1$Date, format = "%d/%m/%Y")
+pam_1$Tank<- as.factor(pam_1$Tank)
+pam_1$Sample<- as.factor(pam_1$Sample)
+pam_1
+```
+
+```{r}
+pam_2<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20170804_IPAM_Ofav_TempRamp.csv", strip.white=T)
+pam_2$Date<- as.Date(pam_2$Date, format = "%d.%m.%y")
+pam_2$Tank<- as.factor(pam_2$Tank)
+pam_2$Sample<- as.factor(pam_2$Sample)
+pam_2
+```
+
+```{r}
+pam_3<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20170811_IPAM_Ofav_TempRamp.csv", strip.white=T)
+pam_3$Date<- as.Date(pam_3$Date, format = "%d.%m.%y")
+pam_3$Tank<- as.factor(pam_3$Tank)
+pam_3$Sample<- as.factor(pam_3$Sample)
+pam_3
+```
+
+```{r}
+pam_4<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20170817_IPAM_Ofav.csv", strip.white=T)
+pam_4$Date<- as.Date(pam_4$Date, format = "%d.%m.%y")
+pam_4$Tank<- as.factor(pam_4$Tank)
+pam_4$Sample<- as.factor(pam_4$Sample)
+pam_4
+```
+
+```{r}
+pam_5<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20170824_IPAM_Ofav.csv", strip.white=T)
+pam_5$Date<- as.Date(pam_5$Date, format = "%d.%m.%y")
+pam_5$Tank<- as.factor(pam_5$Tank)
+pam_5$Sample<- as.factor(pam_5$Sample)
+pam_5
+```
+
+```{r}
+pam_6<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20170825_IPAM_Ofav.csv", strip.white=T)
+pam_6$Date<- as.Date(pam_6$Date, format = "%d.%m.%y")
+pam_6$Tank<- as.factor(pam_6$Tank)
+pam_6$Sample<- as.factor(pam_6$Sample)
+pam_6
+```
+
+```{r}
+pam_7<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20170831_IPAM_Ofav.csv", strip.white=T)
+pam_7$Date<- as.Date(pam_7$Date, format = "%d.%m.%y")
+pam_7$Tank<- as.factor(pam_7$Tank)
+pam_7$Sample<- as.factor(pam_7$Sample)
+pam_7
+```
+
+```{r}
+pam_8<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20170921_IPAM_Ofav.csv", strip.white=T)
+pam_8$Date<- as.Date(pam_8$Date, format = "%d.%m.%Y")
+pam_8$Tank<- as.factor(pam_8$Tank)
+pam_8$Sample<- as.factor(pam_8$Sample)
+pam_8
+```
+
+```{r}
+pam_9<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20171005_IPAM_Ofav.csv", strip.white=T)
+pam_9$Date<- as.Date(pam_9$Date, format = "%d.%m.%y")
+pam_9$Tank<- as.factor(pam_9$Tank)
+pam_9$Sample<- as.factor(pam_9$Sample)
+pam_9
+```
+
+```{r}
+pam_10<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20171024_IPAM.csv", strip.white=T)
+pam_10$Date<- as.Date(pam_10$Date, format = "%m/%d/%Y")
+#pam_10$Tank<- as.factor(pam_10$Tank) #Tank is missing from this file; would be nice to include as random effect
+pam_10$Sample<- as.factor(pam_10$Sample)
+pam_10
+```
+
+```{r}
+pam_11<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20171107_IPAM.csv", strip.white=T) #this file has a column called offset, where it looks like the yield was adjusted? Why?
+pam_11$Date<- as.Date(pam_11$Date, format = "%m/%d/%Y")
+#pam_11$Tank<- as.factor(pam_11$Tank) #Tank is missing from this file; would be nice to include as random effect
+pam_11$Sample<- as.factor(pam_11$Sample)
+pam_11
+```
+
+```{r}
+pam_12<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp1_iPAM data/20171130_IPAM.csv", strip.white=T) 
+pam_12$Date<- as.Date(pam_12$Date, format = "%m/%d/%Y")
+#pam_12$Tank<- as.factor(pam_12$Tank) #Tank is missing from this file; would be nice to include as random effect
+pam_12$Sample<- as.factor(pam_12$Sample)
+pam_12
+```
+
+```{r}
+library(purrr)
+pam_list <- list(pam_1, pam_2, pam_3, pam_4, pam_5, pam_6, 
+                 pam_7, pam_8, pam_9, pam_10, pam_11, pam_12)
+
+merged_pam <- purrr::reduce(pam_list, full_join, by = c("Date", "Sample", "Yield"))
+merged_pam <- merged_pam[, 1:6]
+merged_pam <- merged_pam %>%
+  mutate(week = week(ymd(Date)))
+merged_pam$week<-as.factor(merged_pam$week)
+merged_pam
+unique(merged_pam$Date)
+```
+
+```{r}
+meta<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/Metadata exp1 2.csv", strip.white=T)
+meta<- plyr::rename(meta, c("Sample_ID"="Sample", "Original.Treatment"="Treatment"))
+meta <- meta %>% dplyr::mutate(across(everything(), as.factor))
+meta
+```
+```{r}
+meta2<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/Metadata 2.csv", strip.white=T)
+meta2 <- meta2 %>% dplyr::mutate(across(everything(), as.factor))
+meta2
+```
+
+```{r}
+library(stringr)
+pam1_all <- merge(merged_pam, meta, by = "Sample", all.x = TRUE)
+pam1_all <- merge(pam1_all, meta2, by = "Sample", all.x = TRUE)
+pam1_all
+pam1_all <- pam1_all %>%
+  mutate(Letter = str_extract(Sample, "^[A-D]"),  # Extract the first letter
+         Origin = case_when(
+           Letter %in% c("A", "B", "D") ~ "Inshore",
+           Letter %in% c("C") ~ "Offshore",
+           TRUE ~ NA_character_  # Handle unexpected cases
+         ))
+pam1_all$Treatment<-as.factor(pam1_all$Treatment)
+pam1_all <- pam1_all[!is.na(pam1_all$Origin), ]
+pam1_all <- pam1_all[!is.na(pam1_all$Treatment), ]
+pam1_all <- pam1_all %>%
+  filter(Date <= as.Date("2017-08-31"))
+#colSums(is.na(pam1_all))
+pam1_all
+unique(pam1_all$Sample)
+```
+
+####Figure - curve
+```{r,warning=FALSE}
+#all_25$Temp_2 <- as.numeric(as.character(all_25$Temp_2))
+test_fig_exp1<-ggplot(pam1_all, aes(y=Yield, x=Date, color=Treatment, linetype=Letter, shape=Letter))+ 
+  geom_point(alpha=0.8)+
+  facet_wrap(~Origin)+
+  geom_smooth()+
+  scale_fill_manual("Treatment", values=c("30"='#0570b0', "31"= "#92c5de","32"= "#ef3b2c","33"= "#67001f"))+
+  scale_color_manual("Treatment", values=c("30"='#0570b0', "31"= "#92c5de","32"= "#ef3b2c","33"= "#67001f"))+
+  #scale_x_continuous(Temperature~(degree~C), limits=c(18,31), breaks=c(19,22,25,28,31))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(size=12))
+test_fig_exp1
+```
+```{r}
+pam1_all$Letter<-as.factor(pam1_all$Letter)
+allpam1_in<-filter(pam1_all, Origin == "Inshore")
+allpam1_in_32<-filter(allpam1_in, Treatment == "32")
+allpam1_in_32
+allpam1_off<-filter(pam1_all, Origin == "Offshore")
+allpam1_off_32<-filter(allpam1_off, Treatment == "32")
+allpam1_off_32
+```
+
+###Inshore DRM model
+```{r}
+allpam1_in_32$week<-as.numeric(allpam1_in_32$week)
+library(drc) #if not working, ensure temperature is numeric
+sths.drc.in <- drm(Yield~week, fct=LL.3(),
+                          data = allpam1_in_32,
+                          curveid = interaction(Letter))
+sths.drc.in2 <- drm(Yield~week, fct=L.3(),
+                          data = allpam1_in_32,
+                          curveid = interaction(Letter))
+summary(sths.drc.in)# run model.
+plot(sths.drc.in)
+ed50<-ED(sths.drc.in, 50, interval="delta")
+ed50
+```
+
+
+```{r}
+AICc(sths.drc.in, sths.drc.in2)
+```
+
+```{r}
+##Create predictions data frame
+newdata = with(allpam1_in_32, 
+                       expand.grid(Letter = levels(Letter),
+                                 week=seq(min(week, na.rm=TRUE), max(week, na.rm=TRUE)+ 1, 0.1)))
+pred<- as.data.frame(predict(sths.drc.in, newdata=newdata, interval = "confidence", level=0.95))
+#newdata = data.frame(newdata, fvfm = newdata$Prediction, Lower = newdata$Lower, Upper = newdata$Upper)
+pred$Letter = newdata$Letter
+pred$week = newdata$week
+pred.average = pred %>% 
+  dplyr::group_by(Letter,week) %>% 
+  dplyr::summarise_all(.funs=mean)
+pred.average
+```
+```{r}
+pam.fig.in_32<-ggplot(pred.average, aes(y=Prediction, x=week, color=Letter, fill=Letter))+
+  #annotate("rect",xmin=8.15, xmax=16.5, ymin=-Inf, ymax=Inf,fill ="#0570b0", alpha = 0.2)+
+  #annotate("rect",xmin=9.54, xmax=16.46, ymin=-Inf, ymax=Inf,fill ="#92c5de", alpha = 0.2)+
+  #annotate("rect", xmin=8.43, xmax=10.11,ymin=-Inf, ymax=Inf,  fill= "#ef3b2c",  alpha = 0.1) +
+  #annotate("rect", xmin=4.4, xmax=4.62,ymin=-Inf, ymax=Inf,  fill= "#67001f",  alpha = 0.1) +
+  #geom_line(aes(color=Letter), size=1)+
+  geom_ribbon(aes(ymin = Lower, ymax = Upper, fill = Letter), alpha = 0.4, show.legend = FALSE) +
+  geom_point(data=allpam1_in_32, aes(y=Yield, x=week, color=Letter),alpha=0.7,position=position_jitterdodge(0.05))+
+  #scale_fill_manual("Letter", values=c("A"='#b35806', "B"= "#e08214","D"= "#fee0b6"))+
+  #scale_color_manual("Letter", values=c("A"='#b35806', "B"= "#e08214","D"= "#fee0b6"))+
+  #scale_x_continuous(expression(Week), limits=c(0,16.5),breaks=c(0,2,4,6,8,10,12,14,16))+
+  scale_y_continuous(expression(Photosynthetic~efficiency~(Fv/Fm)), limits=c(0,0.75), breaks=c(0,0.25,0.5,0.75))+  
+  #geom_vline(xintercept = 12.1, linetype = 2, size=1, alpha = 0.8, color = "#0570b0") +
+  #geom_vline(xintercept = 13.0, linetype = 2, size=1, alpha = 0.8, color = "#92c5de") +
+  #geom_vline(xintercept = 9.27, linetype = 2, size=1,alpha = 0.8, color = "#ef3b2c") +
+  #geom_vline(xintercept = 4.51, linetype = 2, size=1,alpha = 0.8, color = "#67001f") +
+  #geom_point(data = ed50p, aes(y=Estimate, x = ed50,color=Bleach,fill=Bleach),size=4, shape=17)+
+  #scale_color_manual("Bleach", values=c("Bleach"= '#DFD3B9',"Non-bleach"='#796334'))+
+  ggtitle("Inshore")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12))
+pam.fig.in_32
+```
+
+###Offshore DRM model
+```{r}
+allpam1_off_32$week<-as.numeric(allpam1_off_32$week)
+library(drc) #if not working, ensure temperature is numeric
+sths.drc.off <- drm(Yield~week, fct=LL.3(),
+                          data = allpam1_off_32,
+                          curveid = interaction(Treatment, Letter))
+sths.drc.off2 <- drm(Yield~week, fct=L.3(),
+                          data = allpam1_off_32,
+                          curveid = interaction(Treatment, Letter))
+summary(sths.drc.off)# run model.
+plot(sths.drc.off)
+ed50<-ED(sths.drc.off, 50, interval="delta")
+ed50
+```
+
+```{r}
+AICc(sths.drc.off, sths.drc.off2)
+```
+
+
+##Experiment 2
+```{r}
+pam_13<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp2_iPAM data/20180801_results_AOI_v3.csv", strip.white=T)
+pam_13$Date<- as.Date(pam_13$Date, format = "%m/%d/%Y")
+pam_13$Location<- as.factor(pam_13$Location)
+pam_13$ID<- as.factor(pam_13$ID)
+pam_13<- plyr::rename(pam_13, c("ID"="Sample", "Y.II."="Yield", "geno"="Genotype"))
+pam_13
+```
+
+```{r}
+pam_13.5<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp2_iPAM data/20180808_results_AOI2_edit.csv", strip.white=T)
+pam_13.5$Date<- as.Date(pam_13.5$Date)
+pam_13.5$Location<- as.factor(pam_13.5$Location)
+pam_13.5$ID<- as.factor(pam_13.5$ID)
+pam_13.5<- plyr::rename(pam_13.5, c("ID"="Sample", "Y.II."="Yield", "geno"="Genotype"))
+pam_13.5
+```
+
+
+```{r}
+pam_14<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp2_iPAM data/20180814_IPAM_results_v2edit.csv", strip.white=T)
+pam_14$Date<- as.Date(pam_14$Date, format = "%m/%d/%Y")
+pam_14$Location<- as.factor(pam_14$Location)
+pam_14$ID<- as.factor(pam_14$ID)
+pam_14$Tank<- as.factor(pam_14$Tank)
+pam_14$Treatment<- as.factor(pam_14$Treatment)
+pam_14$TAG<- as.factor(pam_14$TAG)
+pam_14$Group<- as.factor(pam_14$Group)
+pam_14$Genotype<- as.factor(pam_14$Genotype)
+pam_14<- plyr::rename(pam_14, c("ID"="Sample", "value"="Yield"))
+pam_14
+```
+```{r}
+pam_13_new <- pam_13 %>%
+  left_join(pam_14, by = "Sample")
+pam_13_new <- pam_13_new %>%
+  mutate(across(ends_with(".x"), ~ coalesce(.x, get(sub(".x$", ".y", cur_column()))))) %>%
+  rename_with(~ gsub("\\.x$", "", .), ends_with(".x")) %>%  # Rename .x columns
+  dplyr::select(-ends_with(".y"))
+pam_13_new
+```
+
+```{r}
+pam_13.5_new <- pam_13.5 %>%
+  left_join(pam_14, by = "Sample")
+pam_13.5_new <- pam_13.5_new %>%
+  mutate(across(ends_with(".x"), ~ coalesce(.x, get(sub(".x$", ".y", cur_column()))))) %>%
+  rename_with(~ gsub("\\.x$", "", .), ends_with(".x")) %>%  # Rename .x columns
+  dplyr::select(-ends_with(".y"))
+pam_13.5_new
+```
+
+```{r}
+pam_15<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp2_iPAM data/20180822_IPAM_results.csv", strip.white=T)
+pam_15$Date<- as.Date(pam_15$Date, format = "%m/%d/%Y")
+pam_15$Location<- as.factor(pam_15$Location)
+pam_15$ID<- as.factor(pam_15$ID)
+pam_15$Tank<- as.factor(pam_15$Tank)
+pam_15$Treatment<- as.factor(pam_15$Treatment)
+pam_15$TAG<- as.factor(pam_15$TAG)
+pam_15$Group<- as.factor(pam_15$Group)
+pam_15$Genotype<- as.factor(pam_15$Genotype)
+pam_15<- plyr::rename(pam_15, c("ID"="Sample",  "value"="Yield"))
+pam_15
+```
+
+```{r}
+pam_16<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp2_iPAM data/20180829_IPAM_results.csv", strip.white=T)
+pam_16$Date<- as.Date(pam_16$Date, format = "%m/%d/%Y")
+pam_16$Location<- as.factor(pam_16$Location)
+pam_16$ID<- as.factor(pam_16$ID)
+pam_16$Tank<- as.factor(pam_16$Tank)
+pam_16$Treatment<- as.factor(pam_16$Treatment)
+pam_16$TAG<- as.factor(pam_16$TAG)
+pam_16$Group<- as.factor(pam_16$Group)
+pam_16$Genotype<- as.factor(pam_16$Genotype)
+pam_16<- plyr::rename(pam_16, c("ID"="Sample", "value"="Yield"))
+pam_16
+```
+
+```{r}
+pam_17<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp2_iPAM data/20180905_IPAM_results.csv", strip.white=T)
+pam_17$Date<- as.Date(pam_17$Date, format = "%m/%d/%Y")
+pam_17$Location<- as.factor(pam_17$Location)
+pam_17$ID<- as.factor(pam_17$ID)
+pam_17$Tank<- as.factor(pam_17$Tank)
+pam_17$Treatment<- as.factor(pam_17$Treatment)
+pam_17$TAG<- as.factor(pam_17$TAG)
+pam_17$Group<- as.factor(pam_17$Group)
+pam_17$Genotype<- as.factor(pam_17$Genotype)
+pam_17<- plyr::rename(pam_17, c("ID"="Sample", "value"="Yield"))
+pam_17
+```
+
+```{r}
+pam_18<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp2_iPAM data/20180912_IPAM_results.csv", strip.white=T)
+pam_18$Date<- as.Date(pam_18$Date, format = "%m/%d/%Y")
+pam_18$Location<- as.factor(pam_18$Location)
+pam_18$ID<- as.factor(pam_18$ID)
+pam_18$tank<- as.factor(pam_18$tank)
+pam_18$Treatment<- as.factor(pam_18$Treatment)
+pam_18$TAG<- as.factor(pam_18$TAG)
+pam_18$Group<- as.factor(pam_18$Group)
+pam_18$Genotype<- as.factor(pam_18$Genotype)
+pam_18<- plyr::rename(pam_18, c("ID"="Sample", "value"="Yield", "tank"="Tank"))
+pam_18
+```
+
+```{r}
+pam_19<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp2_iPAM data/20180919_IPAM_results.csv", strip.white=T)
+pam_19$Date<- as.Date(pam_19$Date, format = "%m/%d/%Y")
+pam_19$Location<- as.factor(pam_19$Location)
+pam_19$ID<- as.factor(pam_19$ID)
+pam_19$Tank<- as.factor(pam_19$Tank)
+pam_19$Treatment<- as.factor(pam_19$Treatment)
+pam_19$TAG<- as.factor(pam_19$TAG)
+pam_19$Group<- as.factor(pam_19$Group)
+pam_19$Genotype<- as.factor(pam_19$Genotype)
+pam_19<- plyr::rename(pam_19, c("ID"="Sample", "value"="Yield"))
+pam_19
+```
+
+```{r}
+pam_20<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/OFav_Exp2_iPAM data/20181003_IPAM_results.csv", strip.white=T)
+pam_20$Date<- as.Date(pam_20$Date, format = "%m/%d/%Y")
+pam_20$Location<- as.factor(pam_20$Location)
+pam_20$ID<- as.factor(pam_20$ID)
+pam_20$Tank<- as.factor(pam_20$Tank)
+pam_20$Treatment<- as.factor(pam_20$Treatment)
+pam_20$TAG<- as.factor(pam_20$TAG)
+pam_20$Group<- as.factor(pam_20$Group)
+pam_20$Genotype<- as.factor(pam_20$Genotype)
+pam_20<- plyr::rename(pam_20, c("ID"="Sample", "value"="Yield"))
+pam_20
+```
+
+```{r}
+pam_list2 <- list(pam_13_new,pam_13.5_new, pam_14, pam_15, pam_16, pam_17, pam_18, pam_19, pam_20)
+merged_pam2 <- reduce(pam_list2, full_join, by = c("Date", "File", "AOI", "Sample", "TAG","Genotype", "Group","Treatment", "Location", "Tank", "Yield"))
+merged_pam2 <- merged_pam2[, 1:12]
+merged_pam2<- plyr::rename(merged_pam2, c("Genotype"="Colony.ID"))
+merged_pam2 <- merged_pam2 %>%
+  mutate(week = week(ymd(Date)))
+merged_pam2$week<-as.factor(merged_pam2$week)
+merged_pam2
+unique(merged_pam2$Date)
+```
+
+```{r}
+meta<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/Metadata.csv", strip.white=T)
+meta<- plyr::rename(meta, c("Sample_ID"="Sample"))
+meta <- meta %>% dplyr::mutate(across(everything(), as.factor))
+meta
+```
+
+```{r}
+pam2_all <- merge(merged_pam2, meta, by = "Sample","Colony.ID", all = TRUE)
+pam2_all <- pam2_all %>%
+  mutate(Group = str_extract(Sample, "^[A-D]"),  # Extract the first letter
+         Origin = case_when(
+           Group %in% c("A", "B", "D") ~ "Inshore",
+           Group %in% c("C") ~ "Offshore",
+           TRUE ~ NA_character_  # Handle unexpected cases
+         ))
+pam2_all <- pam2_all %>% 
+  mutate(Location = as.character(Location)) %>%  # convert to character
+  mutate(Location = case_when(
+    Location == "in" ~ "Inshore",
+    Location == "off" ~ "Offshore",
+    TRUE ~ Location
+  )) %>% 
+  mutate(Location = factor(Location))
+
+pam2_all<- plyr::rename(pam2_all, c("Location"="Transplant1"))
+pam2_all <- pam2_all %>%
+  filter(Date <= as.Date("2018-09-05"))
+pam2_all
+```
+
+
+#ED50s both experiments
+
+```{r}
+colnames(pam1_all)#Date, Yield, week, Treatment, Origin, Transplant, Letter
+colnames(pam2_all)#Date, Yield, week, 
+```
+```{r}
+#pam2_all<- plyr::rename(pam2_all, c("Treatment...C."="Treatment"))
+pam2_all <- pam2_all %>%
+  mutate(Treatment = as.character(Treatment)) %>%  # convert to character
+  mutate(Treatment = case_when(
+    Treatment == "co" ~ "30",
+    Treatment == "high" ~ "32",
+    TRUE ~ Treatment
+  )) %>%
+  mutate(Treatment = factor(Treatment))
+pam1_all<- plyr::rename(pam1_all, c("Letter"="Group"))
+pam1_all <- pam1_all %>%
+  mutate(Transplant1 = "Native")
+pam1_all <- pam1_all %>%
+  mutate(Group = factor(Group))
+pam2_all
+```
+
+```{r}
+pam_both <- merge(pam1_all, pam2_all, by = c("Date","Treatment","Yield","week","Origin", "Transplant1", "Group", "Sample"), all = TRUE)
+pam_both <- pam_both %>%
+  mutate(year = year(Date))%>%
+  relocate(year, .before = 8)
+
+pam_both <- pam_both[, 1:9]
+pam_both$week <- as.numeric(as.character(pam_both$week))
+pam_both$week <- ifelse(pam_both$year == 2018, pam_both$week - 1, pam_both$week)
+pam_both$week <- as.factor(pam_both$week)
+pam_both$Origin <- as.factor(pam_both$Origin)
+pam_both
+library(stringr)
+pam_both <- pam_both %>%
+  mutate(Genotype = case_when(
+    str_detect(Sample, "^A") ~ "A",
+    str_detect(Sample, "^B1") ~ "B1",
+    str_detect(Sample, "^B2") ~ "B2",
+    str_detect(Sample, "^B3") ~ "B3",
+    str_detect(Sample, "^B4") ~ "B4",
+    str_detect(Sample, "^B5") | str_detect(Sample, "^B6") ~ "BLY",
+    str_detect(Sample, "^C1") ~ "C1",
+    str_detect(Sample, "^C2") ~ "C2",
+    str_detect(Sample, "^C3") ~ "C3",
+    str_detect(Sample, "^C4") ~ "C4",
+    str_detect(Sample, "^C5") ~ "C5",
+    str_detect(Sample, "^C6") ~ "C6",
+    TRUE ~ NA_character_
+  ))
+
+pam_both <- pam_both %>%
+  mutate(Symbiont = case_when(
+    str_detect(Sample, "^A") & Transplant1 == "Inshore" ~ "D",
+    str_detect(Sample, "^A") & Transplant1 == "Native" ~ "D",
+    str_detect(Sample, "^B2") & Transplant1 == "Native" ~ "D",
+    str_detect(Sample, "^B2") & Transplant1 == "Inshore" ~ "D",
+    str_detect(Sample, "^B2") & Transplant1 == "Offshore" ~ "D",
+    str_detect(Sample, "^C") & Transplant1 == "Inshore" ~ "D",
+    TRUE ~ "C"
+  ))
+pam_both
+pam_both$Genotype<- as.factor(pam_both$Genotype)
+pam_both$Symbiont<- as.factor(pam_both$Symbiont)
+pam_both<- pam_both %>%
+  mutate(year = factor(year))%>%
+  mutate(Transplant1 = factor(Transplant1))
+
+pam_both
+pam_both_32<-filter(pam_both, Treatment == "32")
+pam_both_32 <- pam_both_32 %>%
+  filter(Group != "D" | is.na(Group))
+pam_both_32
+
+count_gen_origin <- pam_both_32 %>%
+  dplyr::count(Genotype, Origin, Transplant1)
+
+count_gen_origin
+```
+
+```{r}
+pam_both_in<-filter(pam_both, Origin == "Inshore")
+pam_both_in$Group<-as.factor(pam_both_in$Group)
+pam_both_in_30_32 <- dplyr::filter(pam_both_in, Treatment %in% c("30","32"))
+with(pam_both_in_30_32, table(Genotype, Transplant1, Treatment))
+pam_both_in_30_32 <- pam_both_in_30_32 %>%
+  droplevels()
+pam_both_in_30_32 <- pam_both_in_30_32 %>%
+  filter(complete.cases(Yield, week, Genotype, Transplant1, Treatment))
+with(pam_both_in_30_32, table(Genotype, Transplant1, Treatment))
+pam_both_in_30_32$week <- as.numeric(as.character(pam_both_in_30_32$week))
+```
+
+
+```{r}
+pam_both_in<-filter(pam_both, Origin == "Inshore")
+pam_both_in$Group<-as.factor(pam_both_in$Group)
+pam_both_in_32<-filter(pam_both_in, Treatment == "32")
+pam_both_in_32$week<-as.numeric(pam_both_in_32$week)
+pam_both_in_32 <- pam_both_in_32 %>%
+  mutate(week = ifelse(week == 12, 7, week))
+pam_both_in_32 <- pam_both_in_32 %>%
+  filter(Group != "D" | is.na(Group))
+pam_both_in_32
+unique(pam_both_in$Treatment)
+```
+
+```{r}
+pam_both_off<-filter(pam_both, Origin == "Offshore")
+pam_both_off$Group<-as.factor(pam_both_off$Group)
+pam_both_off_32<-filter(pam_both_off, Treatment == "32")
+pam_both_off_32$week<-as.numeric(pam_both_off_32$week)
+pam_both_off_32 <- pam_both_off_32 %>%
+  mutate(week = ifelse(week == 12, 7, week))
+pam_both_off_32
+```
+
+```{r}
+pam_both_in_32_C <- pam_both_in_32 %>%
+  filter(Symbiont != "D" | is.na(Symbiont))
+pam_both_in_32_D <- pam_both_in_32 %>%
+  filter(Symbiont != "C" | is.na(Symbiont))
+pam_both_in_32_D
+```
+
+
+```{r,warning=FALSE}
+pam_both_in_32_C$Transplant1<- factor(pam_both_in_32_C$Transplant1, levels =c("Native","Inshore","Offshore"))
+pam_both_in_32_C_fig <- ggplot(pam_both_in_32_C, aes(y = Yield, x = week, color = Transplant1, fill=Transplant1)) + 
+  #annotate("rect",xmin=8.17769,xmax=12, ymin=-Inf, ymax=Inf,fill ="black", alpha = 0.2)+
+  #annotate("rect", xmin=7.89763, xmax=10.54971,ymin=-Inf, ymax=Inf,  fill= "#b35806",  alpha = 0.1) +
+  #annotate("rect", xmin=7.31691, xmax=7.61137,ymin=-Inf, ymax=Inf,  fill= "#8073ac",  alpha = 0.2) +
+  geom_point(alpha = 0.8) +
+  #facet_wrap(~Genotype) +
+  geom_smooth(method="gam", formula = y ~ s(x, bs = "cs", k=3))+
+  scale_x_continuous(expression(Time~(weeks)),limits=c(1,12))+
+  scale_y_continuous(expression(Photosynthetic~efficiency~(Fv/Fm)), limits=c(0,0.65), breaks=c(0,0.2,0.4,0.6))+ 
+  scale_fill_manual("Transplant1", values=c("Native"='black', "Inshore"= "#b35806", "Offshore"="#8073ac"))+
+  scale_color_manual("Transplant1", values=c("Native"='black', "Inshore"= "#b35806", "Offshore"="#8073ac"))+
+  #geom_vline(xintercept = 11.40712, linetype = 2, size=1, alpha = 0.8, color = "black") +
+  #geom_vline(xintercept = 9.22367, linetype = 2, size=1,alpha = 0.8, color = "#b35806") +
+  #geom_vline(xintercept = 7.46414, linetype = 2, size=1,alpha = 0.8, color = "#8073ac") +
+  theme_classic() +
+  theme(legend.position=c(0.1,0.2),
+    axis.text.x = element_text(vjust = 0.5, size = 12),
+    axis.text.y = element_text(vjust = 0.5, size = 12),
+    axis.title.x = element_text(size = 12),
+    axis.title.y = element_text(size = 12),
+    legend.text = element_text(vjust = 0.5, size = 12),
+    panel.background = element_rect(fill = NA, color = 'black'),
+    strip.text = element_text(size = 12)
+  )
+pam_both_in_32_C_fig
+```
+
+```{r,warning=FALSE}
+pam_both_in_32_D$Transplant1<- factor(pam_both_in_32_D$Transplant1, levels =c("Native","Inshore","Offshore"))
+pam_both_in_32_D_fig <- ggplot(pam_both_in_32_D, aes(y = Yield, x = week, color = Transplant1, fill=Transplant1)) + 
+  #annotate("rect",xmin=7.39896, xmax=8.93208, ymin=-Inf, ymax=Inf,fill ="black", alpha = 0.2)+
+  #annotate("rect", xmin=7.71003, xmax=8.62669,ymin=-Inf, ymax=Inf,  fill= "#b35806",  alpha = 0.1) +
+  #annotate("rect", xmin=7.62998, xmax=8.09524,ymin=-Inf, ymax=Inf,  fill= "#8073ac",  alpha = 0.2) +
+  geom_point(alpha = 0.8) +
+  #facet_wrap(~Genotype) +
+  geom_smooth(method="gam", formula = y ~ s(x, bs = "cs", k=3))+
+  scale_x_continuous(expression(Time~(weeks)),limits=c(1,12))+
+  scale_y_continuous(expression(Photosynthetic~efficiency~(Fv/Fm)), limits=c(0,0.65), breaks=c(0,0.2,0.4,0.6))+  
+  scale_fill_manual("Transplant1", values=c("Native"='black', "Inshore"= "#b35806", "Offshore"="#8073ac"))+
+  scale_color_manual("Transplant1", values=c("Native"='black', "Inshore"= "#b35806", "Offshore"="#8073ac"))+
+  #geom_vline(xintercept = 8.16552, linetype = 2, size=1, alpha = 0.8, color = "black") +
+  #geom_vline(xintercept = 8.16836, linetype = 1, size=1,alpha = 0.8, color = "#b35806") +
+  #geom_vline(xintercept = 7.86261, linetype = 2, size=1,alpha = 0.8, color = "#8073ac") +
+  theme_classic() +
+  theme(legend.position="none",
+    axis.text.x = element_text(vjust = 0.5, size = 12),
+    axis.text.y = element_text(vjust = 0.5, size = 12),
+    axis.title.x = element_text(size = 12),
+    axis.title.y = element_text(size = 12),
+    legend.text = element_text(vjust = 0.5, size = 12),
+    panel.background = element_rect(fill = NA, color = 'black'),
+    strip.text = element_text(size = 12)
+  )
+pam_both_in_32_D_fig
+```
+
+
+
+####Figure - curve
+```{r,warning=FALSE}
+pam_both_off_32$Transplant1<- factor(pam_both_off_32$Transplant1, levels =c("Native","Inshore","Offshore"))
+fig_both_off_32 <- ggplot(pam_both_off_32, aes(y = Yield, x = week, color = Transplant1, fill=Transplant1)) + 
+  #annotate("rect",xmin=5.69911, xmax=6.52607, ymin=-Inf, ymax=Inf,fill ="black", alpha = 0.2)+
+  #annotate("rect", xmin=7.83434, xmax=9.07572,ymin=-Inf, ymax=Inf,  fill= "#b35806",  alpha = 0.1) +
+  #annotate("rect", xmin=7.77822, xmax=8.78638,ymin=-Inf, ymax=Inf,  fill= "#8073ac",  alpha = 0.2) +
+  geom_point(alpha = 0.8) +
+  facet_wrap(~Genotype) +
+  geom_smooth(method="gam", formula = y ~ s(x, bs = "cs", k=3))+
+  scale_x_continuous(expression(Time~(weeks)),limits=c(1,12))+
+  scale_y_continuous(expression(Photosynthetic~efficiency~(Fv/Fm)), limits=c(0,0.65), breaks=c(0,0.2,0.4,0.6))+ 
+  scale_fill_manual("Transplant1", values=c("Native"='black', "Inshore"= "#b35806", "Offshore"="#8073ac"))+
+  scale_color_manual("Transplant1", values=c("Native"='black', "Inshore"= "#b35806", "Offshore"="#8073ac"))+
+  #geom_vline(xintercept = 6.11259, linetype = 2, size=1, alpha = 0.8, color = "black") +
+  #geom_vline(xintercept = 8.45503, linetype = 2, size=1,alpha = 0.8, color = "#b35806") +
+  #geom_vline(xintercept = 8.2823, linetype = 2, size=1,alpha = 0.8, color = "#8073ac") +
+  theme_classic() +
+  theme(legend.position="none",
+    axis.text.x = element_text(vjust = 0.5, size = 12),
+    axis.text.y = element_text(vjust = 0.5, size = 12),
+    axis.title.x = element_text(size = 12),
+    axis.title.y = element_text(size = 12),
+    legend.text = element_text(vjust = 0.5, size = 12),
+    panel.background = element_rect(fill = NA, color = 'black'),
+    strip.text = element_text(size = 12)
+  )
+fig_both_off_32
+```
+#Origin: Inshore DRM model
+
+```{r}
+pam_both
+pam_both_30_32 <- dplyr::filter(pam_both, Treatment %in% c("30","32"))
+with(pam_both_30_32, table(Genotype, Transplant1, Treatment))
+pam_both_30_32 <- pam_both_30_32 %>%
+  droplevels()
+pam_both_30_32 <- pam_both_30_32 %>%
+  filter(complete.cases(Yield, week, Genotype, Transplant1, Treatment))
+with(pam_both_30_32, table(Genotype, Transplant1, Treatment))
+pam_both_30_32$week <- as.numeric(as.character(pam_both_30_32$week))
+pam_both_30_32$week_index <- as.integer(factor(pam_both_30_32$week, levels = sort(unique(pam_both_30_32$week))))
+pam_both_30_32$week_index <- pam_both_30_32$week - min(pam_both_30_32$week) + 1
+pam_both_30_32 <- pam_both_30_32 %>%
+  filter(!(Genotype == "C1"))%>%
+  droplevels()
+with(pam_both_30_32, table(Origin, Genotype, Transplant1, Treatment))
+pam_both_30_32
+```
+
+
+```{r}
+good_data <- pam_both_30_32 %>%
+  group_by(Genotype, Transplant1, Treatment, Origin) %>%
+  filter(n() >= 3, sd(Yield) > 0) %>%  # at least 3 points, some variation
+  ungroup()
+with(good_data, table(Origin, Genotype, Transplant1, Treatment))
+```
+
+```{r}
+library(drc)
+library(dplyr)
+library(tidyr)
+
+# 1️⃣ Filter valid groups
+good_data <- pam_both_30_32 %>%
+  group_by(Genotype, Transplant1, Treatment, Origin) %>%
+  filter(n() >= 3, sd(Yield) > 0.001) %>%
+  ungroup()
+
+# 2️⃣ Split by Genotype × Transplant1 × Treatment × Origin
+groups <- split(good_data, interaction(
+  good_data$Genotype,
+  good_data$Transplant1,
+  good_data$Treatment,
+  good_data$Origin
+))
+
+# 3️⃣ Safe ED50 function with SE
+safe_ED50_SE <- function(df) {
+  tryCatch({
+    m <- drm(Yield ~ week_index, fct = LL.3(), data = df)
+    ed <- ED(m, 50, interval = "delta")  # returns Estimate, Lower, Upper
+    se <- (ed[1,3] - ed[1,2]) / (2 * 1.96)  # compute std. error from 95% CI
+    return(c(ED50 = ed[1,1], SE = se))
+  }, error = function(e) {
+    return(c(ED50 = NA, SE = NA))
+  })
+}
+
+# 4️⃣ Compute ED50 + SE for all groups
+ed_results <- lapply(groups, safe_ED50_SE)
+
+# 5️⃣ Combine into tidy table
+ed_table <- do.call(rbind, ed_results) %>%
+  as.data.frame() %>%
+  mutate(Group = names(ed_results)) %>%
+  separate(Group, into = c("Genotype","Transplant1","Treatment","Origin"),
+           sep = "\\.") %>%
+  dplyr::select(Genotype, Transplant1, Treatment, Origin, ED50, SE)
+
+# 6️⃣ View results
+
+ed_table_clean <- ed_table %>%
+  filter(!is.na(ED50))
+ed_table_clean
+```
+```{r}
+#write.csv(ed_table_clean, "ED50 by treatment, origin, transplant, genotype.csv")
+```
+```{r}
+library(ggplot2)
+library(dplyr)
+
+# Make sure we use the cleaned table without NA ED50s
+ed_plot_data <- ed_table_clean
+
+# Basic ED50 plot
+ggplot(ed_plot_data, aes(x = Genotype, y = ED50, color = Transplant1)) +
+  geom_point(size = 3, position = position_dodge(width = 0.5)) +  # dodge for multiple Transplant1
+  #geom_errorbar(aes(ymin = ED50 - SE, ymax = ED50 + SE), width = 0.2, position = position_dodge(width = 0.5)) +
+  facet_wrap(~Origin) +
+  labs(
+    title = "ED50 per Genotype × Transplant × Origin",
+    y = "ED50 (week_index)",
+    x = "Genotype",
+    color = "Transplant"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    strip.text = element_text(face = "bold")
+  )
+```
+
+```{r}
+library(drc) #if not working, ensure temperature is numeric
+sths.drc.both <- drm(
+  Yield ~ week_index,
+  fct = LL.3(),
+  data = good_data,
+  curveid = interaction(Genotype, Transplant1, Treatment, Origin)
+)
+sths.drc.in.both3 <- drm(Yield~week, fct=LL.3(),
+                          data = pam_both_in_30_32,
+                          curveid = Genotype:Transplant1,
+                         pmodels = c( ~ Genotype*Transplant1,  ~ Genotype*Transplant1,  ~ Genotype*Transplant1), bcVal = 0.5)
+summary(sths.drc.in.both2)# run model.
+plot(sths.drc.in.both2)
+ed50<-ED(sths.drc.in.both2, 50, interval="delta")
+ed50
+```
+
+```{r}
+AICc(sths.drc.in.both3, sths.drc.in.both2)
+```
+
+```{r}
+newdata = with(pam_both_in_32, 
+                       expand.grid(Transplant1 = levels(Transplant1),
+                                   Group = levels(Group),
+                                 week=seq(min(week, na.rm=TRUE), max(week, na.rm=TRUE)+ 1, 0.1)))
+pred<- as.data.frame(predict(sths.drc.in.both2, newdata=newdata, interval = "confidence", level=0.95))
+pred$Transplant1 = newdata$Transplant1
+pred$Group = newdata$Group
+pred$week = newdata$week
+pred.average <- pred %>%
+  dplyr::group_by(Group, Transplant1, week) %>%
+  dplyr::summarise(across(everything(), mean, na.rm = TRUE), .groups = "drop")
+pred.average
+```
+```{r}
+pam.fig.in.both<-ggplot(pred.average, aes(y=Prediction, x=week, color=Transplant1, fill=Transplant1))+
+  #annotate("rect",xmin=9.54995, xmax=11.89153, ymin=-Inf, ymax=Inf,fill ="#0570b0", alpha = 0.2)+
+  #annotate("rect", xmin=7.56549, xmax=8.39305,ymin=-Inf, ymax=Inf,  fill= "#ef3b2c",  alpha = 0.1) +
+  geom_line(size=1)+
+  facet_wrap(~Group)+
+  geom_ribbon(aes(ymin = Lower, ymax = Upper), alpha = 0.4, show.legend = FALSE) +
+  #geom_point(data=pam_both_in_32, aes(y=Yield, x=week, color=Group),alpha=0.7,position=position_jitterdodge(0.05))+
+ #scale_fill_manual("Treatment", values=c("co"='#0570b0', "high"= "#ef3b2c"))+
+  #scale_color_manual("Treatment", values=c("co"='#0570b0', "high"= "#ef3b2c"))+
+  #scale_x_continuous(expression(Week), limits=c(0,12),breaks=c(0,2,4,6,8,10,12))+
+  scale_y_continuous(expression(Photosynthetic~efficiency~(Fv/Fm)), limits=c(0,0.75), breaks=c(0,0.25,0.5,0.75))+  
+  #geom_vline(xintercept = 10.72074, linetype = 2, size=1, alpha = 0.8, color = "#0570b0") +
+  #geom_vline(xintercept = 7.97927, linetype = 2, size=1,alpha = 0.8, color = "#ef3b2c") +
+  #geom_point(data = ed50p, aes(y=Estimate, x = ed50,color=Bleach,fill=Bleach),size=4, shape=17)+
+  #scale_color_manual("Bleach", values=c("Bleach"= '#DFD3B9',"Non-bleach"='#796334'))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        #legend.position=c(0.1,0.2),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12))
+pam.fig.in.both
+```
+
+#Origin: Offshore DRM model
+
+```{r}
+pam_both_off<-filter(pam_both, Origin == "Offshore")
+pam_both_off_30_32 <- dplyr::filter(pam_both_off, Treatment %in% c("30","32"))
+with(pam_both_off_30_32, table(Genotype, Transplant1, Treatment))
+pam_both_off_30_32 <- pam_both_off_30_32 %>%
+  filter(Genotype %in% c("C1","C2","C3","C4","C5","C6")) %>%
+  filter(Treatment %in% c("30","32")) %>%
+  droplevels()
+pam_both_off_30_32_C <- pam_both_off_30_32 %>%
+  filter(!(Genotype == "C1"))%>%
+  droplevels()
+pam_both_off_30_32_C <- pam_both_off_30_32_C %>%
+  filter(complete.cases(Yield, week, Genotype, Transplant1, Treatment))
+with(pam_both_off_30_32_C, table(Genotype, Transplant1, Treatment))
+pam_both_off_30_32_C$week <- as.numeric(as.character(pam_both_off_30_32_C$week))
+pam_both_off_30_32_C
+
+summary(pam_both_off_30_32_C[, c("Yield","week")])
+table(pam_both_off_30_32_C$Treatment)
+with(pam_both_off_30_32_C, table(Genotype, Transplant1))
+
+pam_both_off_30_32_C$week_index <- as.integer(factor(pam_both_off_30_32_C$week, levels = sort(unique(pam_both_off_30_32_C$week))))
+pam_both_off_30_32_C$week_index <- pam_both_off_30_32_C$week - min(pam_both_off_30_32_C$week) + 1
+pam_both_off_30_32_C
+with(pam_both_off_30_32_C, table(Genotype, Transplant1, Treatment))
+unique(pam_both_off_30_32_C$week_index)
+```
+
+
+```{r}
+library(drc) #if not working, ensure temperature is numeric
+sths.drc.off.both2 <- drm(
+  Yield ~ week_index,
+  fct = LL.3(),
+  data = pam_both_off_30_32_C,
+  curveid = interaction(Genotype, Transplant1, Treatment),
+  bcVal = 0.5,  control = drmc(errorm = FALSE, maxIt = 2000)
+)
+sths.drc.off.both2 <- drm(Yield~week, fct=LL.3(),
+                          data = pam_both_off_30_32_C,
+                          curveid = Genotype:Transplant1:Treatment,
+                         pmodels = c( ~ Genotype*Transplant1*Treatment,  ~ Genotype*Transplant1*Treatment,  ~ Genotype*Transplant1*Treatment), bcVal = 0.5)
+summary(sths.drc.off.both2)# run model.
+plot(sths.drc.off.both2)
+ed50 <- try(ED(sths.drc.off.both2, 50))
+ed50
+
+pam_both_off_30_32_C %>%
+  group_by(Genotype, Transplant1, Treatment) %>%
+  dplyr::summarise(
+    min_y = min(Yield),
+    max_y = max(Yield),
+    range = max_y - min_y,
+    .groups = "drop"
+  ) %>%
+  arrange(range)
+```
+
+```{r}
+library(drc)
+library(dplyr)
+
+groups <- split(
+  pam_both_off_30_32_C,
+  interaction(pam_both_off_30_32_C$Genotype,
+              pam_both_off_30_32_C$Transplant1,
+              pam_both_off_30_32_C$Treatment)
+)
+
+check_ED <- function(df) {
+  tryCatch({
+    m <- drm(Yield ~ week_index, fct = LL.3(), data = df)
+    ED(m, 50)
+    "OK"
+  }, error = function(e) "FAIL")
+}
+
+status <- sapply(groups, check_ED)
+status
+```
+
+```{r}
+pam_both_off_30_32_C %>%
+  group_by(Genotype, Transplant1, Treatment) %>%
+  dplyr::summarise(
+    n = n(),
+    min_y = min(Yield, na.rm = TRUE),
+    max_y = max(Yield, na.rm = TRUE),
+    sd_y = sd(Yield, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(sd_y)
+
+bad_groups <- pam_both_off_30_32_C %>%
+  group_by(Genotype, Transplant1, Treatment) %>%
+  dplyr::summarise(sd_y = sd(Yield), .groups = "drop") %>%
+  filter(sd_y < 0.01)
+
+bad_groups
+
+pam_clean <- anti_join(
+  pam_both_off_30_32_C,
+  bad_groups,
+  by = c("Genotype","Transplant1","Treatment")
+)
+pam_clean
+```
+
+
+```{r}
+newdata = with(pam_both_off_32, 
+                       expand.grid(Transplant1 = levels(Transplant1),
+                                   Group = levels(Group),
+                                 week=seq(min(week, na.rm=TRUE), max(week, na.rm=TRUE)+ 1, 0.1)))
+pred<- as.data.frame(predict(sths.drc.off.both, newdata=newdata, interval = "confidence", level=0.95))
+
+pred$Transplant1 = newdata$Transplant1
+pred$Group = newdata$Group
+pred$week = newdata$week
+pred.average <- pred %>%
+  dplyr::group_by(Group, Transplant1, week) %>%
+  dplyr::summarise(across(everything(), mean, na.rm = TRUE), .groups = "drop")
+pred.average
+
+
+
+#Averaging predictions across Transplant1
+prdc.average = pred %>% dplyr::select(-Transplant1) %>%
+  group_by(Group, week) %>% dplyr::summarise_all(.funs=mean)
+prdc.average
+
+# Predict ED50 for each species
+ED50spp = emmeans(sths.drc.off.both, ~Group|Transplant1, param= "e") %>% as_tibble()
+
+predframe.ED50 = ED50spp %>% dplyr::select(Group, Transplant1, emmean) %>% 
+  dplyr::rename(MMM_dev = emmean)
+  
+prdc.ED50 = as.data.frame(nlraa::predict_nlme(my.model1, newdata = predframe.ED50, 
+                                           interval = "confidence", level = 0.95))
+prdc.ED50 = bind_cols(predframe.ED50, prdc.ED50)
+
+prdc.ED50.average = prdc.ED50 %>% dplyr::select(-catBleaching) %>%
+  group_by(Species) %>% summarise_all(.funs=mean)
+
+
+
+
+```
+
+```{r}
+pam.fig.off.both<-ggplot(pred.average, aes(y=Prediction, x=week, color=Transplant1, fill=Transplant1))+
+  #annotate("rect",xmin=9.54995, xmax=11.89153, ymin=-Inf, ymax=Inf,fill ="#0570b0", alpha = 0.2)+
+  #annotate("rect", xmin=7.56549, xmax=8.39305,ymin=-Inf, ymax=Inf,  fill= "#ef3b2c",  alpha = 0.1) +
+  geom_line(size=1)+
+  facet_wrap(~Group)+
+  geom_ribbon(aes(ymin = Lower, ymax = Upper), alpha = 0.4, show.legend = FALSE) +
+  #geom_point(data=pam_both_in_32, aes(y=Yield, x=week, color=Group),alpha=0.7,position=position_jitterdodge(0.05))+
+ #scale_fill_manual("Treatment", values=c("co"='#0570b0', "high"= "#ef3b2c"))+
+  #scale_color_manual("Treatment", values=c("co"='#0570b0', "high"= "#ef3b2c"))+
+  #scale_x_continuous(expression(Week), limits=c(0,12),breaks=c(0,2,4,6,8,10,12))+
+  scale_y_continuous(expression(Photosynthetic~efficiency~(Fv/Fm)), limits=c(0,0.75), breaks=c(0,0.25,0.5,0.75))+  
+  #geom_vline(xintercept = 10.72074, linetype = 2, size=1, alpha = 0.8, color = "#0570b0") +
+  #geom_vline(xintercept = 7.97927, linetype = 2, size=1,alpha = 0.8, color = "#ef3b2c") +
+  #geom_point(data = ed50p, aes(y=Estimate, x = ed50,color=Bleach,fill=Bleach),size=4, shape=17)+
+  #scale_color_manual("Bleach", values=c("Bleach"= '#DFD3B9',"Non-bleach"='#796334'))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        #legend.position=c(0.1,0.2),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12))
+pam.fig.off.both
+```
+
+###Derek plot
+```{r}
+
+library(Rmisc)
+yield_exp1_sum<-summarySE(pam1_all, measurevar="Yield", groupvars=c("Treatment","Transplant1", "Group", "Origin", "Date"), na.rm=TRUE)
+yield_exp1_sum
+
+yield_exp2_sum<-summarySE(pam2_all, measurevar="Yield", groupvars=c("Treatment","Transplant1", "Group", "Origin", "Date"), na.rm=TRUE)
+yield_exp2_sum
+```
+
+```{r}
+#ed50_filtered$Destination<- factor(ed50_filtered$Destination, levels =c("Offshore", "N/A","Inshore"))
+fig_exp2_sum<-ggplot(yield_exp2_sum, aes(y=Yield, x=Date, color=Treatment, linetype=Transplant1, group = interaction(Treatment, Origin, Transplant1)))+ 
+  #geom_point(data=npoc_himb, aes(y=NPOC,x=Treatment, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_path(aes(group = interaction(Treatment, Origin, Transplant1)))+
+  #geom_text(aes(label = round(Time..weeks., 2)), vjust = -0.75, size = 4)+
+  facet_wrap(~Origin+Group)+
+  geom_point(size=2,stat="identity")+
+  geom_errorbar(aes(ymin=Yield-se, ymax=Yield+se, width= 0.1),  position=position_dodge(0.5),stat="identity") +
+  #scale_y_continuous(expression(Time~(weeks)), expand = c(0.01,0.01), limits=c(0,13))+ 
+  scale_color_manual("Treatment", values=c("30"= '#0570b0', "32"="#ef3b2c"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.9),
+        #legend.justification=c(1,1),
+        #legend.position=c(0.1,0.3),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_text(vjust=0.5, size=12),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title = element_text(size=10),
+        #legend.title.align=0.5,
+        legend.text = element_text(vjust=0.5, size=10))
+fig_exp2_sum
+```
+###Derek plot
+```{r}
+library(Rmisc)
+yield_exp2_sum<-summarySE(pam2_all, measurevar="Yield", groupvars=c("Treatment","Transplant1", "Group", "Origin", "Date"), na.rm=TRUE)
+yield_exp2_sum2<-filter(yield_exp2_sum, Treatment == "32")
+yield_exp2_sum2
+```
+
+```{r}
+#ed50_filtered$Destination<- factor(ed50_filtered$Destination, levels =c("Offshore", "N/A","Inshore"))
+fig_exp2_sum2<-ggplot(yield_exp2_sum2, aes(y=Yield, x=Date, color=Transplant1, linetype=Origin, group = interaction(Treatment, Origin, Transplant1)))+ 
+  #geom_point(data=npoc_himb, aes(y=NPOC,x=Treatment, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_path(aes(group = interaction(Treatment, Origin, Transplant1)))+
+  #geom_text(aes(label = round(Time..weeks., 2)), vjust = -0.75, size = 4)+
+  facet_wrap(~Origin+Group)+
+  geom_point(size=2,stat="identity")+
+  geom_errorbar(aes(ymin=Yield-se, ymax=Yield+se, width= 0.1),  position=position_dodge(0.5),stat="identity") +
+  #scale_y_continuous(expression(Time~(weeks)), expand = c(0.01,0.01), limits=c(0,13))+ 
+  scale_color_manual("Transplant1", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.9),
+        #legend.justification=c(1,1),
+        #legend.position=c(0.1,0.3),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_text(vjust=0.5, size=12),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title = element_text(size=10),
+        #legend.title.align=0.5,
+        legend.text = element_text(vjust=0.5, size=10))
+fig_exp2_sum2
+```
+#Stats
+###Normality
+```{r}
+hist(pam_both_32$Yield)
+```
+```{r}
+week1_data_B <- pam_both %>%
+  filter(Genotype %in% c("B1", "B2", "B3", "B4", "BLY"))
+week1_data_B
+Y.lme_B <- lm(Yield~Genotype*week,  data=week1_data_B, na.action=na.exclude)
+car::Anova(Y.lme_B, type=2)
+tukey3<- emmeans(Y.lme_B, list(pairwise ~ Genotype), adjust = "tukey")
+tukey3
+
+week1_data_C <- pam_both %>%
+  filter(Genotype %in% c("C1", "C2", "C3", "C4", "C5","C6"))
+week1_data_C
+Y.lme_C <- lm(Yield~Genotype*week,  data=week1_data_C, na.action=na.exclude)
+car::Anova(Y.lme_C, type=2)
+```
+
+```{r}
+sths.lm<- lm(Yield~Genotype*Transplant1*Origin*week, data=pam_both_32) #Gaussian
+par(mfrow=c(2,3))
+plot(sths.lm, ask=FALSE, which=1:6)
+```
+###Stats
+```{r}
+pam_both_32
+Y.lme <- lm(Yield~Genotype*Transplant1*week,  data=pam_both_32, na.action=na.exclude)
+car::Anova(Y.lme, type=2)
+tukey3<- emmeans(Y.lme, list(pairwise ~ Transplant1:week), adjust = "tukey", simple="Transplant1")
+tukey3
+#tukey2<- emmeans(Y.lme, list(pairwise ~ Transplant1:Group), adjust = "tukey", simple="Transplant1")
+#tukey2
+```
+
+```{r}
+summary(Y.lme)
+r.squaredGLMM(Y.lme)
+```
+
+####Coefficients
+```{r}
+coef(Y.lme)
+```
+
+```{r}
+allpamsum2<-summarySE(pam2_all, measurevar='Yield', groupvars=c('Treatment',"Transplant1",'week'), na.rm=TRUE, conf.interval = 0.95)
+allpamsum2
+```
+###Figure
+```{r}
+#allpamsum$Treatment <- factor(allpamsum$Treatment, levels=c("AMB","3C","6C","9C"))
+#allpamsum$Temperature<- factor(allpamsum$Temperature, levels =c("27.7","30.7","33.7","36.7"))
+#allpamsum$Bleach<- factor(allpamsum$Bleach, levels =c("Non-bleach","Bleach"))
+#allpamsum2$Treatment <- factor(allpamsum2$Treatment, levels=c("AMB","3C","6C","9C"))
+#allpamsum2$Temperature<- factor(allpamsum2$Temperature, levels =c("27.7","30.7","33.7","36.7"))
+#allpamsum2$Bleach<- factor(allpamsum2$Bleach, levels =c("Non-bleach","Bleach"))
+pamfig<-ggplot(allpamsum2, aes(y=Yield, x=week, color=Treatment))+ 
+  geom_point(data=pam2_all, aes(y=Yield,x=week, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_path(aes(stat="identity"), position=position_dodge(0.5))+
+  facet_wrap(~Transplant1, nrow=1)+
+  geom_point(size=1, position=position_dodge(0.5),stat="identity")+
+  geom_errorbar(aes(ymin=Yield-se, ymax=Yield+se, width= 0.5),  position=position_dodge(0.5),stat="identity") +
+  scale_y_continuous(expression(Photosynthetic~efficiency~(Fv/Fm)), limits=c(0,0.75), breaks=c(0,0.25,0.50,0.75))+  
+  #scale_color_manual("Bleach", values=c("Bleach"= '#DFD3B9',"Non-bleach"='#796334'))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12))
+pamfig
+```
+
+```{r}
+pam2_all
+allpam_in<-filter(pam2_all, Origin == "Inshore")
+allpam_in
+allpam_in$Group<-as.factor(allpam_in$Group)
+allpam_in
+allpam_in_32<-filter(allpam_in, Treatment == "32")
+allpam_in_32$week<-as.numeric(allpam_in_32$week)
+#allpam_in_32$week<- as.numeric(gsub("[^0-9.-]", "", allpam_in_32$week))
+allpam_in_32
+allpam_off<-filter(pam2_all, Origin == "Offshore")
+allpam_off$Group<-as.factor(allpam_off$Group)
+allpam_off_32<-filter(allpam_off, Treatment == "32")
+allpam_off_32$week<-as.numeric(allpam_off_32$week)
+allpam_off_32
+```
+
+
+```{r}
+allpam_in<-filter(pam2_all, Origin == "Inshore")
+allpam_in$Group<-as.factor(allpam_in$Group)
+allpam_in <- allpam_in %>%
+  droplevels()
+pam_both_in_30_32 <- allpam_in %>%
+  filter(Treatment %in% c("30","32")) %>%
+  droplevels()
+with(pam_both_in_30_32, table(Genotype, Transplant1, Treatment))
+pam_both_in_30_32$week <- as.numeric(as.character(pam_both_in_30_32$week))
+pam_both_in_30_32
+str(pam_both_in_30_32)
+```
+
+#Origin: Inshore DRM model
+```{r}
+library(drc) #if not working, ensure temperature is numeric
+sths.drc.in.both2 <- drm(
+  Yield ~ week,
+  fct = LL.3(),
+  data = pam_both_in_30_32,
+  curveid = interaction(Genotype, Transplant1, Treatment),
+  bcVal = 0.5
+)
+sths.drc.in2 <- drm(Yield~week, fct=L.3(),
+                          data = allpam_in_32,
+                           curveid = interaction(Transplant1, Group))
+summary(sths.drc.in)# run model.
+plot(sths.drc.in)
+ed50<-ED(sths.drc.in, 50, interval="delta")
+ed50
+```
+
+
+
+```{r}
+AICc(sths.drc.in, sths.drc.in2)
+```
+
+```{r}
+##Create predictions data frame
+newdata = with(allpam_in_32, 
+                       expand.grid(Transplant1 = levels(Transplant1),
+                                   Group = levels(Group),
+                                 week=seq(min(week, na.rm=TRUE), max(week, na.rm=TRUE)+ 1, 0.1)))
+pred<- as.data.frame(predict(sths.drc.in, newdata=newdata, interval = "confidence", level=0.95))
+pred$Transplant1 = newdata$Transplant1
+pred$Group = newdata$Group
+pred$week = newdata$week
+pred.average = pred %>% 
+  group_by(Group,Transplant1,week) %>% 
+  summarise_all(.funs=mean)
+pred.average
+```
+
+
+```{r}
+pam.fig.in<-ggplot(pred.average, aes(y=Prediction, x=week, color=Group, fill=Group))+
+  #annotate("rect",xmin=9.54995, xmax=11.89153, ymin=-Inf, ymax=Inf,fill ="#0570b0", alpha = 0.2)+
+  #annotate("rect", xmin=7.56549, xmax=8.39305,ymin=-Inf, ymax=Inf,  fill= "#ef3b2c",  alpha = 0.1) +
+  geom_line(size=1)+
+  facet_wrap(~Transplant1)+
+  geom_ribbon(aes(ymin = Lower, ymax = Upper, fill = Group), alpha = 0.4, show.legend = FALSE) +
+  geom_point(data=allpam_in_32, aes(y=Yield, x=week, color=Group),alpha=0.7,position=position_jitterdodge(0.05))+
+ #scale_fill_manual("Treatment", values=c("co"='#0570b0', "high"= "#ef3b2c"))+
+  #scale_color_manual("Treatment", values=c("co"='#0570b0', "high"= "#ef3b2c"))+
+  #scale_x_continuous(expression(Week), limits=c(0,12),breaks=c(0,2,4,6,8,10,12))+
+  scale_y_continuous(expression(Photosynthetic~efficiency~(Fv/Fm)), limits=c(0,0.75), breaks=c(0,0.25,0.5,0.75))+  
+  #geom_vline(xintercept = 10.72074, linetype = 2, size=1, alpha = 0.8, color = "#0570b0") +
+  #geom_vline(xintercept = 7.97927, linetype = 2, size=1,alpha = 0.8, color = "#ef3b2c") +
+  #geom_point(data = ed50p, aes(y=Estimate, x = ed50,color=Bleach,fill=Bleach),size=4, shape=17)+
+  #scale_color_manual("Bleach", values=c("Bleach"= '#DFD3B9',"Non-bleach"='#796334'))+
+  ggtitle("Inshore")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position=c(0.1,0.2),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12))
+pam.fig.in
+```
+
+#Offshore DRM model
+```{r}
+allpam_off$week<-as.numeric(allpam_off$week)
+library(drc) #if not workoffg, ensure temperature is numeric
+sths.drc.off <- drm(Yield~week, fct=LL.3(),
+                          data = allpam_off_32,
+                          curveid = interaction(Transplant1, Group))
+sths.drc.off2 <- drm(Yield~week, fct=L.3(),
+                          data = allpam_off_32,
+                          curveid = interaction(Transplant1, Group))
+summary(sths.drc.off)# run model.
+plot(sths.drc.off)
+ed50<-ED(sths.drc.off, 50, offterval="delta")
+ed50
+```
+
+
+```{r}
+AICc(sths.drc.off, sths.drc.off2)
+```
+
+```{r}
+##Create predictions data frame
+newdata = with(allpam_off_32, 
+                       expand.grid(Transplant1 = levels(Transplant1),
+                                   #Origin = levels(Origin),
+                                 week=seq(min(week, na.rm=TRUE), max(week, na.rm=TRUE)+ 1, 0.1)))
+pred_values <- predict(sths.drc.off, newdata = newdata, interval = "confidence", level = 0.95)
+# Convert to data frame and ensure it's structured correctly
+pred <- as.data.frame(pred_values)
+pred$Transplant1 = newdata$Transplant1
+#pred$Origin = newdata$Origin
+pred$week = newdata$week
+pred.average = pred %>% 
+  group_by(Transplant1,week) %>% 
+  summarise_all(.funs=mean)
+pred.average
+```
+
+```{r}
+pam.fig.off<-ggplot(pred.average, aes(y=Prediction, x=week, color=Location, fill=Location))+
+  #annotate("rect",xmin=8.45525, xmax=10.40547, ymin =-Inf, ymax=Inf,fill ="#0570b0", alpha = 0.2)+
+  #annotate("rect", xmin=4.3236, xmax=7.82708,ymin=-Inf, ymax=Inf,  fill= "#ef3b2c",  alpha = 0.1) +
+  geom_line(size=1)+
+  facet_wrap(~Group)+
+  geom_ribbon(aes(ymin = Lower, ymax = Upper, fill = Location), alpha = 0.4, show.legend = FALSE) +
+  geom_point(data=allpam_off, aes(y=Yield, x=week, color=Location),alpha=0.7,position=position_jitterdodge(0.05))+
+  #scale_fill_manual("Treatment", values=c("co"='#0570b0', "high"= "#ef3b2c"))+
+  #scale_color_manual("station", values=c("co"='#0570b0', "high"= "#ef3b2c"))+
+  scale_x_continuous(expression(Week), limits=c(0,12),breaks=c(0,2,4,6,8,10,12))+
+  scale_y_continuous(expression(Photosynthetic~efficiency~(Fv/Fm)), limits=c(0,0.75), breaks=c(0,0.25,0.5,0.75))+  
+  #geom_vline(xintercept =  9.43036, linetype = 2, size=1, alpha = 0.8, color = "#0570b0") +
+  #geom_vline(xintercept = 6.07534, linetype = 2, size=1,alpha = 0.8, color = "#ef3b2c") +
+  #geom_poofft(data = ed50p, aes(y=Estimate, x = ed50,color=Bleach,fill=Bleach),size=4, shape=17)+
+  #scale_color_manual("Bleach", values=c("Bleach"= '#DFD3B9',"Non-bleach"='#796334'))+
+  ggtitle("Offshore")+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12))
+pam.fig.off
+```
+
+```{r}
+library(cowplot)
+pam_3<-plot_grid(fig_both_in_32_A,fig_both_in_32_B,fig_both_off_32, nrow=3,ncol=1,align="h", axis = "bt")
+pam_3
+#pam_both<-plot_grid(fig_both_in_32_A,fig_both_in_32_B,fig_both_off_32,comparison_fig, nrow=4,ncol=1,align="h", axis = "bt")
+pam_both<-plot_grid(pam_3, comparison_fig, nrow=2,ncol=2,align="h", axis = "bt")
+pam_both
+```
+#ED50 comparison
+```{r}
+ed50<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/ED50s by genotype all offshore.csv", strip.white=T)
+#ed50$Date<- as.Date(pam_1$Date, format = "%d/%m/%Y")
+#ed50$Experiment<- as.factor(ed50$Experiment)
+ed50$Origin<- as.factor(ed50$Origin)
+ed50$Transplant<- as.factor(ed50$Transplant)
+#ed50$Treatment<- as.factor(ed50$Treatment)
+ed50$Genotype<- as.factor(ed50$Genotype)
+ed50
+```
+
+
+```{r}
+ed50$Transplant<- factor(ed50$Transplant, levels =c("Native","Inshore","Offshore"))
+comparison_fig<-ggplot(ed50, aes(y=Estimate, reorder(x=Genotype, -Estimate), color=Transplant, group = interaction(Genotype, Origin, Transplant)))+
+  #geom_point(data=npoc_himb, aes(y=NPOC,x=Treatment, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  #geom_path(aes(group = interaction(Genotype, Origin)),position=position_dodge(0.3))+
+  #geom_text(aes(label = round(Time..weeks., 2)), vjust = -0.75, size = 4)+
+  facet_wrap(~Origin, scales="free")+
+  geom_point(size=3,stat="identity",position=position_dodge(0.5))+
+  geom_linerange(aes(ymin=Estimate-Std..Error, ymax=Estimate+Std..Error),  position=position_dodge(0.5),stat="identity") +
+  scale_y_continuous(expression(Time~(weeks)), limits=c(0,15), breaks=c(0,2,4,6,8,10,12,14), expand = c(0.025,0.025))+
+  scale_color_manual("Transplant", values=c("Native"='black', "Inshore"= "#b35806", "Offshore"="#8073ac"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.9),
+        #legend.justification=c(1,1),
+        legend.position=c(0.9,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title = element_text(size=10),
+        #legend.title.align=0.5,
+        legend.text = element_text(vjust=0.5, size=10))
+comparison_fig
+```
+
+```{r}
+ed50<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/ED50s - Sheet2 revised.csv", strip.white=T)
+ed50 <- ed50 %>%
+  mutate(Origin = na_if(Origin, ""))%>%
+  mutate(Genotype = na_if(Genotype, ""))%>%
+  tidyr::fill(Origin, .direction = "down")%>%
+  tidyr::fill(Genotype, .direction = "down")%>%
+  mutate(Destination = ifelse(Destination == "N/A", "Natal", Destination))
+ed50$Origin<- as.factor(ed50$Origin)
+ed50$Destination<- as.factor(ed50$Destination)
+ed50$Genotype<- as.factor(ed50$Genotype)
+ed50_2 <- ed50 %>%
+  mutate(Origin = na_if(Origin, ""))%>%
+  mutate(Genotype = na_if(Genotype, ""))%>%
+  tidyr::fill(Origin, .direction = "down")%>%
+  tidyr::fill(Genotype, .direction = "down")%>%
+  mutate(Experiment = na_if(Experiment, ""))%>%
+  tidyr::fill(Experiment, .direction = "down")%>%
+  filter(Experiment=="Post-transplant (2018)")%>%
+  mutate(Natal = case_when(
+    as.character(Origin) == as.character(Destination) ~ "native",
+    as.character(Destination) == "Natal" ~ as.character(Origin),  # returns "inshore"/"offshore"
+    TRUE ~ "non-native"
+  )) %>%
+  mutate(across(c(Origin, Destination, Genotype), as.factor))
+ed50_2
+```
+
+
+```{r}
+ed50$Destination<- factor(ed50$Destination, levels =c("Natal","Inshore","Offshore"))
+comparison_fig2<-ggplot(ed50, aes(y=ED50, reorder(x=Genotype, -ED50), color=Destination, fill=Destination, group = interaction(Genotype, Origin, Destination)))+
+  #geom_point(data=npoc_himb, aes(y=NPOC,x=Treatment, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  #geom_path(aes(group = interaction(Genotype, Origin)),position=position_dodge(0.3))+
+  #geom_text(aes(label = round(Time..weeks., 2)), vjust = -0.75, size = 4)+
+  #facet_wrap(~Origin, scales="free")+
+  geom_point(size=3,stat="identity",position=position_dodge(0.5), color="black", shape=21)+
+  geom_linerange(aes(ymin=ED50-SE, ymax=ED50+SE),  position=position_dodge(0.5),stat="identity") +
+  scale_y_continuous(expression(Time~(weeks)), limits=c(0,15), breaks=c(0,2,4,6,8,10,12,14), expand = c(0.025,0.025))+
+  scale_color_manual("Destination", values=c("Natal"='black', "Inshore"= "#b35806", "Offshore"="#8073ac"))+
+  scale_fill_manual("Destination", values=c("Natal"='black', "Inshore"= "#b35806", "Offshore"="#8073ac"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.9),
+        #legend.justification=c(1,1),
+        legend.position=c(0.9,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title = element_text(size=10),
+        #legend.title.align=0.5,
+        legend.text = element_text(vjust=0.5, size=10))
+comparison_fig2
+```
+```{r}
+ed50_2$Natal<- factor(ed50_2$Natal, levels =c("native","non-native"))
+reactionnorm_fig2<-ggplot(ed50_2, aes(y=ED50, x=Natal, color=Genotype, fill=Genotype, group = interaction(Genotype, Origin, Natal)))+
+  #geom_point(data=npoc_himb, aes(y=NPOC,x=Treatment, color=Treatment),alpha=0.5,position=position_jitterdodge(0.05))+
+  geom_path(aes(group = interaction(Genotype, Origin)),position=position_dodge(0.2))+
+  #geom_text(aes(label = round(Time..weeks., 2)), vjust = -0.75, size = 4)+
+  #facet_wrap(~Experiment, scales="free")+
+  geom_point(size=3,stat="identity",position=position_dodge(0.2), color="black",shape=21)+
+  geom_linerange(aes(ymin=ED50-SE, ymax=ED50+SE),  position=position_dodge(0.2),stat="identity") +
+  scale_y_continuous(expression(Time~(weeks)), limits=c(0,15), breaks=c(0,2,4,6,8,10,12,14), expand = c(0.025,0.025))+
+  scale_fill_manual("Genotype", values=c("A"="#fee6ce", "B1"="#fdae6b","B2"="#fd8d3c","B3"="#fe9929","B4"="#ec7014", "BLY"= "#b35806", "C1"="#dadaeb",  "C2"="#9e9ac8", "C3"="#807dba","C4"="#6a51a3",  "C5"="#54278f", "C6"="#3f007d"))+
+  scale_color_manual("Genotype", values=c("A"="#fee6ce", "B1"="#fdae6b","B2"="#fd8d3c","B3"="#fe9929","B4"="#ec7014", "BLY"= "#b35806", "C1"="#dadaeb",  "C2"="#9e9ac8", "C3"="#807dba","C4"="#6a51a3",  "C5"="#54278f", "C6"="#3f007d"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.9),
+        #legend.justification=c(1,1),
+        #legend.position=c(0.9,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title = element_text(size=10),
+        #legend.title.align=0.5,
+        legend.text = element_text(vjust=0.5, size=10))
+reactionnorm_fig2
+```
+```{r}
+library(cowplot)
+ed50_plots<-plot_grid(comparison_fig2,reactionnorm_fig2,nrow=1,ncol=2,align="h", axis = "bt")
+ed50_plots
+```
+
+#Symbiont Community
+
+
+```{r}
+zoox_1<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/2017_zoox_ktb.csv", strip.white=T)
+zoox_1$Genotype_broad<-as.factor(zoox_1$Genotype_broad)
+zoox_1$Genotype<-as.factor(zoox_1$Genotype)
+zoox_1$Treatment<- as.factor(zoox_1$Treatment)
+zoox_1$Time<- as.factor(zoox_1$Time)
+zoox_1<- plyr::rename(zoox_1, c("ï..Year"="Year"))
+zoox_1 <- zoox_1 %>%
+  filter(Time == "1")
+zoox_1$Year<- as.factor(zoox_1$Year)
+zoox_1$Transplant<- as.factor(zoox_1$Transplant)
+#zoox_1<-zoox_1%>%
+  #filter(Treatment=="30")
+zoox_1
+```
+
+
+```{r}
+zoox_2<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/2018_zoox_ktb(in).csv", strip.white=T)
+zoox_2$Genotype_broad<-as.factor(zoox_2$Genotype_broad)
+zoox_2$Treatment<- as.factor(zoox_2$Treatment)
+#zoox_2<-zoox_2%>%
+  #filter(Treatment=="30")
+zoox_2$Year<- as.factor(zoox_2$Year)
+zoox_2$Transplant<- as.factor(zoox_2$Transplant)
+zoox_2<- plyr::rename(zoox_2, c("colony"="Genotype"))
+zoox_2$Genotype<-as.factor(zoox_2$Genotype)
+zoox_2
+```
+```{r}
+zoox_summary <- zoox_2 %>%
+  group_by(Genotype_broad, Transplant) %>%
+  dplyr::summarise(
+    fracA = mean(as.numeric(fracA), na.rm = TRUE),
+    fracB = mean(as.numeric(fracB), na.rm = TRUE),
+    fracC = mean(as.numeric(fracC), na.rm = TRUE),
+    fracD = mean(as.numeric(fracD), na.rm = TRUE),
+    .groups = "drop"
+  )
+
+zoox_summary
+zoox_summary_long <- zoox_summary %>%
+  pivot_longer(cols = c(3, 4,5, 6), 
+               names_to = "Symbiont_type", 
+               values_to = "Proportion")
+zoox_summary_long
+
+dominant_symbionts <- zoox_summary_long %>%
+  filter(!is.na(Proportion)) %>%           # remove rows with NA proportions
+  group_by(Genotype_broad, Transplant) %>% # group by sample or relevant group
+  slice_max(Proportion, n = 1, with_ties = FALSE) %>%  # get the row with max proportion
+  ungroup() 
+
+dominant_symbionts<- plyr::rename(dominant_symbionts, c("Symbiont_type"="Dominant", "Genotype_broad"="Genotype"))
+dominant_symbionts <- dominant_symbionts %>%
+  mutate(Transplant = as.character(Transplant)) %>%
+  mutate(Transplant = trimws(tolower(Transplant))) %>%
+  mutate(Transplant = case_when(
+    Transplant == "in"  ~ "Inshore",
+    Transplant == "off" ~ "Offshore",
+    TRUE ~ Transplant
+  ))
+dominant_symbionts
+```
+
+```{r}
+library(stringr)
+zoox_all <- merge(zoox_1, zoox_2, by = c("Genotype","Genotype_broad","Treatment","Transplant","Year","fracB", "fracD"), all = TRUE)
+zoox_all <- zoox_all %>%
+  relocate(c(10, 11), .before = 6)
+zoox_all <- zoox_all %>%
+  filter(Genotype_broad != "D" | is.na(Genotype_broad))
+zoox_all <- zoox_all %>%
+  mutate(Origin = case_when(
+    !is.na(Genotype_broad) & Genotype_broad %in% c("A", "B") ~ "in",
+    !is.na(Genotype_broad) & Genotype_broad == "C" ~ "off",
+    TRUE ~ as.character(Genotype_broad)  # Ensure no missing values cause errors
+  ))
+zoox_all
+zoox_all_long <- zoox_all %>%
+  pivot_longer(cols = c(6, 7,8, 9), 
+               names_to = "Symbiont_type", 
+               values_to = "Proportion")
+zoox_all_long
+zoox_all_long <- zoox_all_long %>%
+  mutate(Genotype_ktb = case_when(
+    str_detect(Genotype, "^A") ~ "A",
+    str_detect(Genotype, "^B1") ~ "B1",
+    str_detect(Genotype, "^B2") ~ "B2",
+    str_detect(Genotype, "^B3") ~ "B3",
+    str_detect(Genotype, "^B4") ~ "B4",
+    str_detect(Genotype, "^B5") | str_detect(Genotype, "^B6") ~ "BLY",
+    str_detect(Genotype, "^BLY") ~ "BLY",
+    str_detect(Genotype, "^C1") ~ "C1",
+    str_detect(Genotype, "^C2") ~ "C2",
+    str_detect(Genotype, "^C3") ~ "C3",
+    str_detect(Genotype, "^C4") ~ "C4",
+    str_detect(Genotype, "^C5") ~ "C5",
+    str_detect(Genotype, "^C6") ~ "C6",
+    TRUE ~ NA_character_
+  ))
+zoox_all_long
+```
+
+```{r}
+sym_sum<-summarySE(zoox_all_long, measurevar='Proportion', groupvars=c('Year','Symbiont_type', "Origin", "Transplant","Genotype_ktb"), na.rm=TRUE, conf.interval = 0.95)
+sym_sum
+```
+
+
+###Figure
+```{r}
+sym_fig<- ggplot(sym_sum, aes(x = factor(Transplant), y = Proportion, fill = Symbiont_type)) +
+  geom_bar(stat = "identity", position = "stack", color="black", stroke=0.25) +
+   facet_grid(~ Genotype_ktb, scales = "free_x", space = "free_x") +
+  scale_fill_manual(values = c("#74add1", "#abd9e9", "#fdae61", "#f46d43")) +  # Custom colors
+  labs(x = "Origin", y = "Proportion", fill = "Symbiont Type") +
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.9),
+        #legend.justification=c(1,1),
+        #legend.position=c(0.1,0.3),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_text(vjust=0.5, size=12),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title = element_text(size=10),
+        #legend.title.align=0.5,
+        legend.text = element_text(vjust=0.5, size=10))
+sym_fig
+```
+```{r}
+sym_sum<-summarySE(zoox_all_long, measurevar='Proportion', groupvars=c('Year','Symbiont_type', "Origin", "Transplant","Genotype_ktb"), na.rm=TRUE, conf.interval = 0.95)
+sym_sum_filtered <- sym_sum %>%
+  filter(Transplant != "native")
+sym_sum_filtered
+```
+###Figure
+```{r}
+sym_fig2<- ggplot(sym_sum_filtered, aes(x = factor(Transplant), y = Proportion, fill = Symbiont_type)) +
+  geom_bar(stat = "identity", position = "stack", color="black", stroke=0.25) +
+   facet_grid(~ Genotype_ktb, scales = "free_x", space = "free_x") +
+  scale_fill_manual(values = c("#74add1", "#abd9e9", "#fdae61", "#f46d43")) +  # Custom colors
+  labs(x = "Transplant", y = "Proportion", fill = "Symbiont Type") +
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.9),
+        #legend.justification=c(1,1),
+        #legend.position=c(0.1,0.3),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_text(vjust=0.5, size=12),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title = element_text(size=10),
+        #legend.title.align=0.5,
+        legend.text = element_text(vjust=0.5, size=10))
+sym_fig2
+```
+```{r}
+zoox_1516<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/Zoox_2015-2016.xlsx - 2015_2016.csv", strip.white=T)
+zoox_1516_long <- zoox_1516 %>%
+  pivot_longer(
+    cols = 4:11,
+      names_to = c("Symbiont_type", "Year"),
+    names_sep = "_",
+    values_to = "Proportion"
+  )
+zoox_1516_long <- zoox_1516_long %>%
+  mutate(Symbiont_type = sub("Prop\\.", "", Symbiont_type))
+zoox_1516_long <- zoox_1516_long %>%
+  mutate(Origin = case_when(
+    !is.na(Genotype) & grepl("^[AB]", Genotype, ignore.case = TRUE) ~ "in",
+    !is.na(Genotype) & grepl("^C", Genotype, ignore.case = TRUE) ~ "off",
+    TRUE ~ as.character(Genotype)
+  ))
+zoox_1516_long$Genotype<-as.factor(zoox_1516_long$Genotype)
+zoox_1516_long$Site<-as.factor(zoox_1516_long$Site)
+zoox_1516_long$Symbiont_type<-as.factor(zoox_1516_long$Symbiont_type)
+zoox_1516_long$Year<-as.factor(zoox_1516_long$Year)
+zoox_1516_long$Origin<-as.factor(zoox_1516_long$Origin)
+zoox_1516_long$Proportion<-as.numeric(zoox_1516_long$Proportion)
+zoox_1516_long
+zoox_1516_new<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/Misha_Off_Allzooxs.xlsx - Sheet2.csv", strip.white=T)
+zoox_1516_new
+sym_1516all <- merge(zoox_1516_long_sum, zoox_1516_new, by = c("Year","Symbiont_type", "Origin","Proportion"), all = TRUE)
+sym_1516all
+```
+
+```{r}
+zoox_1516_long_sum<-summarySE(sym_1516all, measurevar='Proportion', groupvars=c('Year','Symbiont_type', "Origin"), na.rm=TRUE, conf.interval = 0.95)
+zoox_1516_long_sum
+```
+
+```{r}
+sym_sum <- sym_sum %>%
+  mutate(Origin = case_when(
+    !is.na(Genotype_ktb
+) & grepl("^[AB]", Genotype_ktb
+, ignore.case = TRUE) ~ "in",
+    !is.na(Genotype_ktb
+) & grepl("^C", Genotype_ktb
+, ignore.case = TRUE) ~ "off",
+    TRUE ~ as.character(Genotype_ktb
+)
+  ))
+sym_sum$Symbiont_type<-as.factor(sym_sum$Symbiont_type)
+sym_sum_filtered <- sym_sum %>%
+  mutate(Symbiont_type = sub("^frac", "", Symbiont_type))
+sym_sum_filtered
+
+sym_sum_filtered2<-summarySE(sym_sum_filtered, measurevar='Proportion', groupvars=c('Year','Symbiont_type', "Origin", "Transplant"), na.rm=TRUE, conf.interval = 0.95)
+sym_sum_filtered2
+
+sym_sum_filtered2$Symbiont_type<-as.factor(sym_sum_filtered2$Symbiont_type)
+sym_sum_filtered2$Year<-as.factor(sym_sum_filtered2$Year)
+sym_sum_filtered2$Origin<-as.factor(sym_sum_filtered2$Origin)
+sym_sum_filtered2$Proportion<-as.numeric(sym_sum_filtered2$Proportion)
+
+sym_151617 <- merge(zoox_1516_long_sum, sym_sum_filtered2, by = c("Year","Symbiont_type", "Origin","Proportion"), all = TRUE)
+sym_151617 <- sym_151617 %>%
+  mutate(Transplant = as.character(Transplant))%>%
+  mutate(Transplant = ifelse(is.na(Transplant), "native", Transplant))
+sym_151617
+```
+
+```{r}
+sym_fig4 <- ggplot(sym_151617, aes(x = "", y = Proportion, fill = Symbiont_type)) +
+  geom_bar(stat = "identity", width = 1, color = "black", linewidth = 0.25) +
+  coord_polar(theta = "y") +
+  facet_grid(Origin ~ Year ~Transplant) +  # each facet becomes a pie
+  scale_fill_manual(values = c("#74add1", "#abd9e9", "#fdae61", "#f46d43")) +
+  labs(fill = "Symbiont Type") +
+  theme_classic() +
+  theme(
+    axis.text = element_blank(),
+    axis.title = element_blank(),
+    axis.ticks = element_blank(),
+    panel.background = element_rect(fill = NA, color = "black"),
+    strip.text = element_text(size = 12),
+    legend.title = element_text(size = 10),
+    legend.text = element_text(size = 10)
+  )
+
+sym_fig4
+```
+
+```{r}
+sym_sum2<-summarySE(zoox_all_long, measurevar='Proportion', groupvars=c('Year','Symbiont_type', "Origin", "Transplant"), na.rm=TRUE, conf.interval = 0.95)
+sym_sum_filtered2 <- sym_sum2 %>%
+  filter(Transplant != "native")
+sym_sum_filtered2
+```
+###Figure
+```{r}
+sym_fig2<- ggplot(sym_sum_filtered, aes(x = factor(Transplant), y = Proportion, fill = Symbiont_type)) +
+  geom_bar(stat = "identity", position = "stack", color="black", stroke=0.25) +
+   facet_grid(~ Genotype_ktb, scales = "free_x", space = "free_x") +
+  scale_fill_manual(values = c("#74add1", "#abd9e9", "#fdae61", "#f46d43")) +  # Custom colors
+  labs(x = "Transplant", y = "Proportion", fill = "Symbiont Type") +
+  theme_classic()+
+  theme(axis.text.x=element_text(hjust=0.5, size=12),
+        plot.title = element_text(margin = margin(t = 10, b = -20), hjust=0.9),
+        #legend.justification=c(1,1),
+        #legend.position=c(0.1,0.3),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(vjust=0.5, size=12),
+        axis.text.y = element_text(vjust=0.5, size=12), 
+        axis.title.x = element_text(vjust=0.5, size=12),
+        axis.title.y = element_text(vjust=0.5, size=12),
+        legend.title = element_text(size=10),
+        #legend.title.align=0.5,
+        legend.text = element_text(vjust=0.5, size=10))
+sym_fig2
+```
+```{r}
+library(cowplot)
+pam_3<-plot_grid(sym_fig2,sym_fig2, nrow=2,ncol=1,align="h", axis = "bt")
+pam_3
+```
+
+##Statistics
+```{r}
+library(vegan)
+colnames(zoox_2)
+zoox.mds<-  metaMDS(zoox_2[,(7:10)], k=2, autotransform = TRUE)
+zoox.adonis<-adonis(zoox_2[,(7:10)] ~Genotype_broad*Transplant, data=zoox_2, permutations = 9999 ,method ="bray", na.rm=T)
+zoox.adonis
+```
+
+```{r}
+library(pairwiseAdonis)
+pairwise.adonis2(zoox_2[,(7:10)] ~Genotype_broad*Transplant, data=zoox_2, permutations = 9999, na.rm=T)
+```
+
+```{r}
+library(vegan)
+sym_rel <- decostand(zoox_2[,(7:10)], method = "total")  # make relative abundances if needed
+sym_pcoa <- rda(sym_rel)       # or use vegan::capscale / stats::prcomp
+sym_scores <- scores(sym_pcoa, choices = 1:3, display = "sites")
+df$SymPC1 <- sym_scores[,1]
+df$SymPC2 <- sym_scores[,2]
+# scale/center these axes for easier interpretation
+df$SymPC1 <- scale(df$SymPC1, center = TRUE, scale = TRUE)
+df$SymPC2 <- scale(df$SymPC2, center = TRUE, scale = TRUE)
+```
+
+##PCA
+
+```{r}
+library(vegan)
+zoox.rda<- rda(zoox_2[,(7:10)], scale=TRUE)
+```
+
+```{r}
+summary(zoox.rda, display=NULL)
+```
+
+```{r}
+screeplot(zoox.rda)
+abline(a=1, b=0)
+```
+
+```{r}
+biplot(zoox.rda, scaling=1, main='Scaling')
+```
+```{r}
+pca.sites.scores<- as.data.frame(scores(zoox.rda, display='sites'))
+pca.sites.scores<- data.frame(pca.sites.scores, zoox_2)
+pca.species.scores<- as.data.frame(scores(zoox.rda, display='species'))
+pca.species.scores$Species<- rownames(pca.species.scores)
+pca.species.scores
+```
+
+```{r}
+#hjust<- ifelse(pca.species.scores$PC1>0,0,1)
+#vjust<- ifelse(pca.species.scores$PC2>0,0,1)
+g<-ggplot()+
+  geom_point(data=pca.sites.scores, aes(y=PC2, x=PC1, color=Genotype_broad, shape=Transplant), size=3, alpha=0.8)+
+  geom_hline(yintercept = 0, linetype = 2, alpha = 0.8, color = "darkgray") + 
+  geom_vline(xintercept = 0, linetype = 2, alpha = 0.8, color = "darkgray") +
+  #scale_shape_manual("Genotype_broad", values=c("A"= (pch=3),"B1"=(pch=8),"B2"=(pch=5), "B3"=(pch=1), "B4"=(pch=15), "BLY"=(pch=16), "C"=(pch=17)))+
+  geom_segment(data=pca.species.scores, aes(y=0, x=0, yend=PC2, xend=PC1), arrow=arrow(length=unit(0.3, 'lines')),color='black', linetype='dashed',alpha=0.9)+
+  geom_text(data=pca.species.scores, aes(y=PC2, x=PC1, label=Species), color="black")+
+  #scale_color_manual("Transplant", values=c("off"= '#8073ac', "in"="#b35806"))+  
+  #scale_color_manual("Year", values=c("2015"='orange2',"2016"='tomato3',"2020"='maroon4'))+ #Manually choose the colors
+  theme_classic()
+g
+```
+
+```{r}
+g<- g+theme(panel.background= element_rect(fill=NA, color='black'))
+g
+```
+
+```{r}
+eig<-eigenvals(zoox.rda)
+eig
+```
+
+```{r}
+paste(names(eig[2]), sprintf('(%0.1f%% explained var.)', 100 * eig[2]/sum(eig)))
+```
+
+```{r}
+g<- g + scale_y_continuous(
+  paste(names(eig[2]), sprintf('(%0.1f%% explained var.)', 100 * eig[2]/sum(eig))))+
+  scale_x_continuous(paste(names(eig[1]), sprintf('(%0.1f%% explained var.)', 100 * eig[1]/sum(eig))))
+g
+```
+```{r}
+library(cowplot)
+sym_ill<-plot_grid(sym_fig2,sym_fig2,nrow=1,ncol=2,align="h", axis = "bt")
+sym_ill<-plot_grid(sym_ill,nrow=3,ncol=1,align="h", axis = "bt")
+sym_ill
+```
+#Survival
+```{r}
+surv<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/Coral survivorship.csv", strip.white=T)
+surv$Frame<- as.factor(surv$Frame)
+surv$Shelf<- as.factor(surv$Shelf)
+surv$Coral.ID<- as.factor(surv$Coral.ID)
+surv$Plug.Tag..<- as.factor(surv$Plug.Tag..)
+surv
+```
+
+```{r}
+library(stringr)
+
+surv <- surv %>%
+  mutate(Genotype = case_when(
+    str_detect(Coral.ID, "^A") ~ "A",
+    str_detect(Coral.ID, "^B1") ~ "B1",
+    str_detect(Coral.ID, "^B2") ~ "B2",
+    str_detect(Coral.ID, "^B3") ~ "B3",
+    str_detect(Coral.ID, "^B4") ~ "B4",
+    str_detect(Coral.ID, "^B5") | str_detect(Coral.ID, "^B6") ~ "BLY",
+    str_detect(Coral.ID, "^C1") ~ "C1",
+    str_detect(Coral.ID, "^C2") ~ "C2",
+    str_detect(Coral.ID, "^C3") ~ "C3",
+    str_detect(Coral.ID, "^C4") ~ "C4",
+    str_detect(Coral.ID, "^C5") ~ "C5",
+    str_detect(Coral.ID, "^C6") ~ "C6",
+    TRUE ~ NA_character_
+  ))%>%
+  mutate(Letter = str_extract(Coral.ID, "^[A-D]"),  # Extract the first letter
+         Origin = case_when(
+           Letter %in% c("A", "B", "D") ~ "Inshore",
+           Letter %in% c("C") ~ "Offshore",
+           TRUE ~ NA_character_  # Handle unexpected cases
+         ))
+surv$Genotype<- as.factor(surv$Genotype)
+surv$Origin<- as.factor(surv$Origin)
+surv
+```
+```{r}
+surv_sum <- surv %>%
+  group_by(Shelf, Genotype) %>%
+  dplyr::summarise(
+    Total = n(),
+    Alive = sum(Survival),
+    Dead = Total - Alive,
+    Proportion_Survival = Alive / Total,
+    Percent_Survival = Proportion_Survival * 100,
+    Proportion_Dead = Dead / Total,
+    Percent_Dead = Proportion_Dead * 100,
+    SE = sqrt((Proportion_Survival * (1 - Proportion_Survival)) / Total) * 100,
+    .groups = "drop"
+  )
+surv_sum
+```
+```{r}
+surv_sum2 <- surv %>%
+  group_by(Genotype) %>%
+  dplyr::summarise(
+    Total = n(),
+    Alive = sum(Survival),
+    Dead = Total - Alive,
+    Proportion_Survival = Alive / Total,
+    Percent_Survival = Proportion_Survival * 100,
+    Proportion_Dead = Dead / Total,
+    Percent_Dead = Proportion_Dead * 100,
+    SE = sqrt((Proportion_Survival * (1 - Proportion_Survival)) / Total) * 100,
+    .groups = "drop"
+  )
+surv_sum2
+```
+
+```{r}
+#calavg2$Holobiont <- factor(calavg2$Holobiont, levels=c("Pver(OPI40)C. pacificum", "Pver_PbairdiC. pacificum" ,"PacutaC. pacificum","PdamC33a_sGBR","PdamC. latusorum","C8 group","C78a","C35a group", "", ""))
+surv_fig<-ggplot(surv_sum, aes(y=Percent_Survival, x=reorder(Genotype, -Percent_Survival), color=Shelf,group=interaction(Shelf,Genotype)))+ 
+  #geom_jitter(data=allliving, aes(y=Percent_Survival,x=reorder(Genotype, -Percent_Survival), color=Region),alpha=0.2,position=position_jitterdodge())+
+  #geom_path(data=subset(dinoavg, Region==c("Lizard")),aes(group = interaction(Treatment, Species), stat="identity", linetype=Treatment), position=position_dodge(0.6))+
+  #facet_wrap(~Species)+
+  geom_point(size=3, position=position_dodge(width=0.5),stat="identity")+
+  geom_errorbar(aes(ymin=Percent_Survival-SE, ymax=Percent_Survival+SE, width= 0.5), position=position_dodge2( preserve = "single"),stat="identity") +
+  scale_y_continuous(expression(Survival~("%")), limits=c(0,100),breaks=c(0,25,50,75,100))+  
+  scale_color_manual("Shelf", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        #legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+surv_fig
+```
+
+```{r}
+#calavg2$Holobiont <- factor(calavg2$Holobiont, levels=c("Pver(OPI40)C. pacificum", "Pver_PbairdiC. pacificum" ,"PacutaC. pacificum","PdamC33a_sGBR","PdamC. latusorum","C8 group","C78a","C35a group", "", ""))
+surv_fig2<-ggplot(surv_sum, aes(y=Percent_Survival, x=Genotype, color=Shelf,group=interaction(Shelf,Genotype)))+ 
+  #geom_jitter(data=allliving, aes(y=Percent_Survival,x=reorder(Genotype, -Percent_Survival), color=Region),alpha=0.2,position=position_jitterdodge())+
+  #geom_path(data=subset(dinoavg, Region==c("Lizard")),aes(group = interaction(Treatment, Species), stat="identity", linetype=Treatment), position=position_dodge(0.6))+
+  #facet_wrap(~Species)+
+  geom_point(size=3, position=position_dodge(width=0.5),stat="identity")+
+  geom_errorbar(aes(ymin=Percent_Survival-SE, ymax=Percent_Survival+SE, width= 0.5), position=position_dodge2( preserve = "single"),stat="identity") +
+  scale_y_continuous(expression(Survival~("%")), limits=c(0,100),breaks=c(0,25,50,75,100))+  
+  scale_color_manual("Shelf", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position=c(0.8,0.2),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+surv_fig2
+```
+```{r}
+surv_sum <- surv_sum %>%
+  mutate(Genotype_num = as.numeric(factor(Genotype)))
+surv_sum
+```
+```{r}
+surv_sum$Shelf <- factor(surv_sum$Shelf, levels=c("Offshore", "Inshore"))
+area_surv<-ggplot(surv_sum, aes(x=reorder(Genotype_num, -Percent_Survival), y = Percent_Survival, color=Shelf, fill = Shelf, group = Shelf)) +
+  geom_line(size=1)+
+  geom_area(position = "identity", alpha = 0.6) +
+  scale_color_manual("Shelf", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  scale_fill_manual("Shelf", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  scale_y_continuous(expression(Survival~("%")), limits=c(0,100),breaks=c(0,25,50,75,100))+ 
+  #scale_x_discrete(labels = surv_sum$Genotype) +
+  geom_hline(yintercept = 84.34783, linetype="dashed", color = '#8073ac', size=1, show.legend = TRUE)+
+  geom_hline(yintercept = 73.10924, linetype="dashed", color = '#b35806', size=1, show.legend = TRUE)+
+   theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+area_surv
+```
+
+```{r}
+surv_sum2 <- surv %>%
+  group_by(Genotype) %>%
+  dplyr::summarise(
+    Total = n(),
+    Alive = sum(Survival),
+    Proportion_Survival = Alive / Total,
+    Percent_Survival = Proportion_Survival * 100,
+    SE = sqrt((Proportion_Survival * (1 - Proportion_Survival)) / Total) * 100
+  )
+surv_sum2
+```
+
+```{r}
+#calavg2$Holobiont <- factor(calavg2$Holobiont, levels=c("Pver(OPI40)C. pacificum", "Pver_PbairdiC. pacificum" ,"PacutaC. pacificum","PdamC33a_sGBR","PdamC. latusorum","C8 group","C78a","C35a group", "", ""))
+surv_fig3<-ggplot(surv_sum2, aes(y=Percent_Survival, x=Genotype))+ 
+  #geom_jitter(data=allliving, aes(y=Percent_Survival,x=reorder(Genotype, -Percent_Survival), color=Region),alpha=0.2,position=position_jitterdodge())+
+  #geom_path(data=subset(dinoavg, Region==c("Lizard")),aes(group = interaction(Treatment, Species), stat="identity", linetype=Treatment), position=position_dodge(0.6))+
+  #facet_wrap(~Species)+
+  geom_point(size=3, position=position_dodge(width=0.5),stat="identity")+
+  geom_errorbar(aes(ymin=Percent_Survival-SE, ymax=Percent_Survival+SE, width= 0.5), position=position_dodge2( preserve = "single"),stat="identity") +
+  scale_y_continuous(expression(Survival~("%")), limits=c(0,100),breaks=c(0,25,50,75,100))+  
+  #scale_color_manual("Shelf", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position=c(0.8,0.2),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+surv_fig3
+```
+```{r}
+surv_sum3 <- surv %>%
+  group_by(Shelf) %>%
+  dplyr::summarise(
+    Total = n(),
+    Alive = sum(Survival),
+    Proportion_Survival = Alive / Total,
+    Percent_Survival = Proportion_Survival * 100,
+    SE = sqrt((Proportion_Survival * (1 - Proportion_Survival)) / Total) * 100
+  )
+surv_sum3
+```
+
+```{r}
+#calavg2$Holobiont <- factor(calavg2$Holobiont, levels=c("Pver(OPI40)C. pacificum", "Pver_PbairdiC. pacificum" ,"PacutaC. pacificum","PdamC33a_sGBR","PdamC. latusorum","C8 group","C78a","C35a group", "", ""))
+surv_fig4<-ggplot(surv_sum3, aes(y=Percent_Survival, x=Shelf, color=Shelf))+ 
+  #geom_jitter(data=allliving, aes(y=Percent_Survival,x=reorder(Genotype, -Percent_Survival), color=Region),alpha=0.2,position=position_jitterdodge())+
+  #geom_path(data=subset(dinoavg, Region==c("Lizard")),aes(group = interaction(Treatment, Species), stat="identity", linetype=Treatment), position=position_dodge(0.6))+
+  #facet_wrap(~Species)+
+  geom_point(size=3, position=position_dodge(width=0.5),stat="identity")+
+  geom_errorbar(aes(ymin=Percent_Survival-SE, ymax=Percent_Survival+SE, width= 0.1), position=position_dodge2( preserve = "single"),stat="identity") +
+  scale_y_continuous(expression(Survival~("%")), limits=c(0,100),breaks=c(0,25,50,75,100))+  
+  scale_color_manual("Shelf", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position=c(0.8,0.2),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+surv_fig4
+```
+
+###Stats
+```{r}
+library(lme4)
+surv.glm <- glmer(Survival~Genotype*Shelf+ (1 | Frame), family = binomial, data=surv, na.action=na.exclude)
+car::Anova(surv.glm, type=3)
+tukey<- emmeans(surv.glm, list(pairwise ~ Genotype), type = "response")
+tukey
+tukey2<- emmeans(surv.glm, list(pairwise ~ Shelf), type = "response")
+tukey2
+```
+
+
+#Buoyant weight
+```{r}
+BW<-read.csv("/Users/imkri/Desktop/NOAA/Florida experiment/BW 2017 v 2018.csv", strip.white=T)
+BW$Date<- as.Date(BW$Date)
+BW$Sample.ID<- as.factor(BW$Sample.ID)
+BW$Tank<- as.factor(BW$Tank)
+BW
+```
+
+```{r}
+# Ensure Date is in Date format
+BW <- BW %>%
+  mutate(Date = as.Date(Date))
+
+# Format dates for wide column names
+BW <- BW %>%
+  mutate(Date_str = format(Date, "%Y%m%d"))
+
+# Pivot to wide format
+BW_wide <- BW %>%
+  dplyr::select(Sample.ID, Date_str, `BW..g.`) %>%
+  pivot_wider(
+    names_from = Date_str,
+    values_from = `BW..g.`,
+    names_prefix = "BW_"
+  )
+
+# Calculate average BW across the 3 days in 2017
+BW_wide <- BW_wide %>%
+  dplyr::mutate(
+    BW_2017_avg = rowMeans(BW_wide[, c("BW_20170717", "BW_20170718", "BW_20170719")], na.rm = TRUE)
+  )
+
+# Calculate days between average 2017 date and 2018 date
+# We'll just use 2017-07-18 as the midpoint
+days_between <- as.numeric(as.Date("2018-07-18") - as.Date("2017-07-18"))
+
+# Calculate relative and percent change per day
+BW_wide <- BW_wide %>%
+  mutate(
+    Relative_Change_per_day = ((BW_20180718 - BW_2017_avg) / BW_2017_avg) / days_between,
+    Percent_Change_per_day = Relative_Change_per_day * 100
+  )
+
+BW_wide
+```
+
+```{r}
+BW_wide <- BW_wide %>%
+  mutate(Genotype = case_when(
+    str_detect(Sample.ID, "^A") ~ "A",
+    str_detect(Sample.ID, "^B1") ~ "B1",
+    str_detect(Sample.ID, "^B2") ~ "B2",
+    str_detect(Sample.ID, "^B3") ~ "B3",
+    str_detect(Sample.ID, "^B4") ~ "B4",
+    str_detect(Sample.ID, "^B5") | str_detect(Sample.ID, "^B6") ~ "BLY",
+    str_detect(Sample.ID, "^C1") ~ "C1",
+    str_detect(Sample.ID, "^C2") ~ "C2",
+    str_detect(Sample.ID, "^C3") ~ "C3",
+    str_detect(Sample.ID, "^C4") ~ "C4",
+    str_detect(Sample.ID, "^C5") ~ "C5",
+    str_detect(Sample.ID, "^C6") ~ "C6",
+    TRUE ~ NA_character_
+  ))
+BW_wide$Genotype<- as.factor(BW_wide$Genotype)
+BW_wide <- BW_wide %>%
+  filter(!is.na(Percent_Change_per_day))  %>%
+  mutate(Letter = str_extract(Sample.ID, "^[A-D]"),  # Extract the first letter
+         Origin = case_when(
+           Letter %in% c("A", "B", "D") ~ "Inshore",
+           Letter %in% c("C") ~ "Offshore",
+           TRUE ~ NA_character_  # Handle unexpected cases
+         ))
+BW_wide$Origin<- as.factor(BW_wide$Origin)
+BW_wide<- plyr::rename(BW_wide, c("Sample.ID"="Coral.ID"))
+BW_wide
+```
+```{r}
+BW_wide <- merge(BW_wide, surv, by = c("Coral.ID","Genotype"), all = TRUE)
+BW_wide
+BW_wide_sum <- BW_wide %>%
+  group_by(Shelf, Genotype) %>%
+  dplyr::summarise(
+    n = sum(!is.na(Percent_Change_per_day)),
+    Mean_Percent_Change_per_day = mean(Percent_Change_per_day, na.rm = TRUE),
+    SE = sd(Percent_Change_per_day, na.rm = TRUE) / sqrt(n())
+  ) %>%
+  filter(!is.na(Shelf))
+BW_wide_sum
+BW_wide_sum2<- plyr::rename(BW_wide_sum, c("Shelf"="Destination"))
+BW_wide_sum2
+BW_ED50 <- merge(BW_wide_sum2, ed50_2, by = c("Destination","Genotype"), all = TRUE)
+sym_sum_filtered2<- plyr::rename(sym_sum_filtered, c("Genotype_ktb"="Genotype"))
+BW_ED50 <- merge(BW_wide_sum2, ed50_2, by = c("Destination","Genotype"), all = TRUE)
+BW_ED50_sym<- merge(BW_ED50, sym_sum_filtered2, by = c("Genotype"), all = TRUE)
+BW_ED50_D<- BW_ED50_sym %>%
+  filter(Symbiont_type == "fracD")
+BW_ED50_D
+BW_ED50_B<- BW_ED50_sym %>%
+  filter(Symbiont_type == "fracB")
+BW_ED50_B
+```
+
+```{r}
+BW_fig2<-ggplot(BW_wide_sum, aes(y=Mean_Percent_Change_per_day, reorder(x=Genotype, -Mean_Percent_Change_per_day), color=Shelf,group=interaction(Shelf,Genotype)))+ 
+  geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  geom_errorbar(aes(ymin=Mean_Percent_Change_per_day-SE, ymax=Mean_Percent_Change_per_day+SE, width= 0.5), position=position_dodge(width=0.3),stat="identity") +
+ #geom_text(aes(y = Mean_Percent_Change_per_day + 0.012, 
+              #label = paste0("n = ", n)),
+          #position = position_dodge(width = 0.3),
+          #vjust = 0, size = 4)+
+  scale_y_continuous(expression(Relative~change~'in'~net~calcification~("%"~Delta~'\U2219'~day^{-1})))+  
+  scale_color_manual("Shelf", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+BW_fig2
+```
+```{r}
+BW_ed50_fig<-ggplot(BW_ED50_D, aes(y=Proportion, x=ED50, color=Origin.x))+ 
+  geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  #geom_errorbar(aes(ymin=Mean_Percent_Change_per_day-SE, ymax=Mean_Percent_Change_per_day+SE, width= 0.5), position=position_dodge(width=0.3),stat="identity") +
+ #geom_text(aes(y = Mean_Percent_Change_per_day + 0.012, 
+              #label = paste0("n = ", n)),
+          #position = position_dodge(width = 0.3),
+          #vjust = 0, size = 4)+
+  scale_y_continuous(expression(Proportion~of~Durusdinium))+  
+  scale_x_continuous(expression(Thermal~tolerance~(weeks)), limits=c(2,8))+  
+  facet_wrap(~Destination)+
+  geom_smooth(method="lm")+
+  scale_color_manual("Origin.x", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(size=12))
+BW_ed50_fig
+```
+
+```{r}
+BW_ed50_fig<-ggplot(BW_ED50, aes(y=Mean_Percent_Change_per_day, x=ED50, color=Origin))+ 
+  geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  #geom_errorbar(aes(ymin=Mean_Percent_Change_per_day-SE, ymax=Mean_Percent_Change_per_day+SE, width= 0.5), position=position_dodge(width=0.3),stat="identity") +
+ #geom_text(aes(y = Mean_Percent_Change_per_day + 0.012, 
+              #label = paste0("n = ", n)),
+          #position = position_dodge(width = 0.3),
+          #vjust = 0, size = 4)+
+  scale_y_continuous(expression(Relative~change~'in'~net~calcification~("%"~Delta~'\U2219'~day^{-1})))+  
+  scale_x_continuous(expression(Thermal~tolerance~(weeks)), limits=c(2,8))+  
+  facet_wrap(~Destination)+
+  geom_smooth(method="lm")+
+  scale_color_manual("Origin", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(size=12))
+BW_ed50_fig
+```
+```{r}
+BW_ed50_fig<-ggplot(BW_ED50_B, aes(y=Proportion, x=ED50, color=Origin.x))+ 
+  geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  #geom_errorbar(aes(ymin=Mean_Percent_Change_per_day-SE, ymax=Mean_Percent_Change_per_day+SE, width= 0.5), position=position_dodge(width=0.3),stat="identity") +
+ #geom_text(aes(y = Mean_Percent_Change_per_day + 0.012, 
+              #label = paste0("n = ", n)),
+          #position = position_dodge(width = 0.3),
+          #vjust = 0, size = 4)+
+  scale_y_continuous(expression(Proportion~of~Breviolium))+  
+  scale_x_continuous(expression(Thermal~tolerance~(weeks)), limits=c(2,8))+  
+  facet_wrap(~Destination)+
+  geom_smooth(method="lm")+
+  scale_color_manual("Origin.x", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(size=12))
+BW_ed50_fig
+```
+
+
+```{r}
+BW_wide_sum2 <- BW_wide %>%
+  group_by(Genotype) %>%
+  dplyr::summarise(
+    n = sum(!is.na(Percent_Change_per_day)),
+    Mean_Percent_Change_per_day = mean(Percent_Change_per_day, na.rm = TRUE),
+    SE = sd(Percent_Change_per_day, na.rm = TRUE) / sqrt(n())
+  ) %>%
+  filter(!is.na(Genotype))
+BW_wide_sum2
+```
+
+```{r}
+BW_fig3<-ggplot(BW_wide_sum2, aes(y=Mean_Percent_Change_per_day, x=Genotype))+ 
+  geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  geom_errorbar(aes(ymin=Mean_Percent_Change_per_day-SE, ymax=Mean_Percent_Change_per_day+SE, width= 0.2), position=position_dodge(width=0.3),stat="identity") +
+ geom_text(aes(y = Mean_Percent_Change_per_day + 0.012, 
+              label = paste0("n = ", n)),
+          position = position_dodge(width = 0.3),
+          vjust = 0, size = 4)+
+  scale_y_continuous(expression(Relative~change~'in'~net~calcification~("%"~Delta~'\U2219'~day^{-1})))+  
+  #scale_color_manual("Shelf", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+BW_fig3
+```
+
+```{r}
+library(cowplot)
+surv_bw<-plot_grid(surv_fig2,BW_fig2,nrow=1,ncol=2,align="h", axis = "bt")
+surv_bw
+```
+##Stats
+```{r}
+hist(BW_wide$Percent_Change_per_day)
+```
+
+```{r}
+unique(BW_wide$Genotype)
+```
+
+```{r}
+bw.lm<- lm(Percent_Change_per_day~Genotype*Shelf, data=BW_wide) #Gaussian
+par(mfrow=c(2,3))
+plot(bw.lm, ask=FALSE, which=1:6)
+```
+###Stats
+```{r}
+bw.lme <- lm(Percent_Change_per_day~Genotype*Shelf*Origin, data=BW_wide, na.action=na.exclude)
+car::Anova(bw.lme, type=2)
+tukey<- emmeans(bw.lme, list(pairwise ~ Genotype), adjust = "tukey")
+tukey
+```
+##Plasticity
+
+```{r}
+plasticity_bw <- BW_wide %>%
+  group_by(Genotype, Shelf) %>%
+  dplyr::summarise(mean_trait = mean(Percent_Change_per_day, na.rm = TRUE), .groups = "drop") %>%
+  pivot_wider(names_from = Shelf, values_from = mean_trait) %>%
+  mutate(
+    Plasticity = abs(Inshore - Offshore)
+  )
+plasticity_bw
+```
+
+```{r}
+plasticity_bw <- BW_wide %>%
+  group_by(Genotype, Shelf) %>%
+  dplyr::summarise(mean_trait = mean(Percent_Change_per_day, na.rm = TRUE), .groups = "drop") %>%
+  pivot_wider(names_from = Shelf, values_from = mean_trait) %>%
+  mutate(
+    RPI_directional = (Offshore - Inshore) / pmax(Offshore, Inshore, na.rm = TRUE)
+  )
+plasticity_bw
+```
+```{r}
+# Get mean trait per Genotype in Offshore
+offshore_means <- BW_wide %>%
+  filter(Shelf == "Offshore") %>%
+  group_by(Genotype) %>%
+  dplyr::summarise(Offshore_mean = mean(Percent_Change_per_day, na.rm = TRUE), .groups = "drop")
+offshore_means
+```
+
+
+```{r}
+BW_wide_with_rpi <- BW_wide %>%
+  left_join(offshore_means, by = "Genotype") %>%
+  mutate(
+    RPI_sample = (Percent_Change_per_day - Offshore_mean) / pmax(Percent_Change_per_day, Offshore_mean, na.rm = TRUE)
+  )
+BW_wide_with_rpi
+```
+```{r}
+# Get mean trait per Genotype in inshore
+inshore_means <- BW_wide %>%
+  filter(Shelf == "Inshore") %>%
+  group_by(Genotype) %>%
+  dplyr::summarise(inshore_mean = mean(Percent_Change_per_day, na.rm = TRUE), .groups = "drop")
+inshore_means
+```
+
+
+```{r}
+BW_wide_with_rpi <- BW_wide %>%
+  left_join(inshore_means, by = "Genotype") %>%
+  mutate(
+    RPI_sample = (Percent_Change_per_day - inshore_mean) / pmax(Percent_Change_per_day, inshore_mean, na.rm = TRUE)
+  )
+BW_wide_with_rpi
+```
+
+```{r}
+glm_surv <- glm(Survival ~ RPI_sample, data = BW_wide_with_rpi, family = binomial)
+summary(glm_surv)
+
+ggplot(BW_wide_with_rpi, aes(x = RPI_sample, y = Survival)) +
+  geom_jitter(width = 0.05, height = 0.05, alpha = 0.4) +
+  stat_smooth(method = "glm", method.args = list(family = "binomial"), se = TRUE) +
+  theme_minimal() +
+  labs(x = "RPI (Sample-level)", y = "Probability of Survival")
+```
+#BW v prop D
+```{r}
+dominant_symbionts<- plyr::rename(dominant_symbionts, c("Transplant"="Shelf"))
+dominant_symbionts
+
+fracD_df <- sym_sum_filtered %>%
+  dplyr::filter(Symbiont_type == "fracD") %>%
+  dplyr::select(Genotype_ktb, Symbiont_type, Transplant, Proportion)
+fracD_df$Transplant<-as.character(fracD_df$Transplant)
+fracD_df$Transplant[fracD_df$Transplant == "in"] <- "Inshore"
+fracD_df$Transplant[fracD_df$Transplant == "off"] <- "Offshore"
+fracD_df<- plyr::rename(fracD_df, c("Genotype_ktb"="Genotype", "Transplant"="Shelf"))
+fracD_df
+
+sym_sum_filtered
+zoox_BW_data <- BW_wide %>%
+  left_join(fracD_df, by = c("Genotype", "Shelf")) %>%
+  filter(!is.na(Percent_Change_per_day)) %>%
+  filter(!is.na(Shelf))
+zoox_BW_data
+```
+
+```{r}
+zoox_BW_fig<-ggplot(zoox_BW_data, aes(y=Percent_Change_per_day, x=Proportion, shape=Shelf, color=Origin))+ 
+  geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  #geom_errorbar(aes(ymin=Mean_Percent_Change_per_day-SE, ymax=Mean_Percent_Change_per_day+SE, width= 0.5), position=position_dodge(width=0.3),stat="identity") +
+ #geom_text(aes(y = Mean_Percent_Change_per_day + 0.012, 
+              #label = paste0("n = ", n)),
+          #position = position_dodge(width = 0.3),
+          #vjust = 0, size = 4)+
+  scale_x_continuous(expression(Proportion~of~Durusdinium), limits=c(0,.99))+  
+  scale_y_continuous(expression(Relative~change~'in'~net~calcification~("%"~Delta~'\U2219'~day^{-1})))+ 
+  facet_wrap(~Origin)+
+  geom_smooth(method="lm")+
+  scale_color_manual("Origin", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        #legend.position=c(0.9,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(size=12))
+zoox_BW_fig
+```
+#Survival v. prop
+```{r}
+fracD_df <- sym_sum_filtered %>%
+  dplyr::filter(Symbiont_type == "fracD") %>%
+  dplyr::select(Genotype_ktb, Symbiont_type, Transplant, Proportion)
+fracD_df$Transplant<-as.character(fracD_df$Transplant)
+fracD_df$Transplant[fracD_df$Transplant == "in"] <- "Inshore"
+fracD_df$Transplant[fracD_df$Transplant == "off"] <- "Offshore"
+fracD_df<- plyr::rename(fracD_df, c("Genotype_ktb"="Genotype", "Transplant"="Shelf"))
+fracD_df
+surv
+zoox_surv_data <- surv %>%
+  left_join(fracD_df, by = c("Genotype", "Shelf")) %>%
+  filter(!is.na(Survival)) %>%
+  filter(!is.na(Shelf))
+zoox_surv_data
+```
+
+
+```{r}
+zoox_surv_fig<-ggplot(zoox_surv_data, aes(y=Survival, x=Proportion, color=Origin))+ 
+  geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  #geom_errorbar(aes(ymin=Mean_Percent_Change_per_day-SE, ymax=Mean_Percent_Change_per_day+SE, width= 0.5), position=position_dodge(width=0.3),stat="identity") +
+ #geom_text(aes(y = Mean_Percent_Change_per_day + 0.012, 
+              #label = paste0("n = ", n)),
+          #position = position_dodge(width = 0.3),
+          #vjust = 0, size = 4)+
+  scale_x_continuous(expression(Proportion~of~Durusdinium), limits=c(0,.99))+  
+  #scale_y_continuous(expression(Relative~change~'in'~net~calcification~("%"~Delta~'\U2219'~day^{-1})))+ 
+  facet_wrap(~Shelf)+
+  geom_smooth(method="lm")+
+  scale_color_manual("Origin", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        #legend.position=c(0.9,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(size=12))
+zoox_surv_fig
+```
+```{r}
+fracD_df <- sym_sum_filtered %>%
+  dplyr::filter(Symbiont_type == "fracD") %>%
+  dplyr::select(Genotype_ktb, Symbiont_type, Transplant, Proportion)
+fracD_df$Transplant<-as.character(fracD_df$Transplant)
+fracD_df$Transplant[fracD_df$Transplant == "in"] <- "Inshore"
+fracD_df$Transplant[fracD_df$Transplant == "off"] <- "Offshore"
+fracD_df<- plyr::rename(fracD_df, c("Genotype_ktb"="Genotype"))
+fracD_df
+
+ed50$Transplant<-as.character(ed50$Transplant)
+zoox_ed50_data <- ed50 %>%
+  left_join(fracD_df, by = c("Genotype", "Transplant")) %>%
+  filter(!is.na(Estimate)) %>%
+  filter(!is.na(Transplant))%>%
+  filter(Transplant != "Native")
+zoox_ed50_data
+```
+```{r}
+zoox_ed50_fig<-ggplot(zoox_ed50_data, aes(y=Estimate, x=Proportion, color=Origin))+ 
+  geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  #geom_errorbar(aes(ymin=Mean_Percent_Change_per_day-SE, ymax=Mean_Percent_Change_per_day+SE, width= 0.5), position=position_dodge(width=0.3),stat="identity") +
+ #geom_text(aes(y = Mean_Percent_Change_per_day + 0.012, 
+              #label = paste0("n = ", n)),
+          #position = position_dodge(width = 0.3),
+          #vjust = 0, size = 4)+
+  scale_x_continuous(expression(Proportion~of~Durusdinium), limits=c(0,.99))+  
+  #scale_y_continuous(expression(Relative~change~'in'~net~calcification~("%"~Delta~'\U2219'~day^{-1})))+ 
+  facet_wrap(~Transplant)+
+  geom_smooth(method="lm")+
+  scale_color_manual("Origin", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        #legend.position=c(0.9,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(size=12))
+zoox_ed50_fig
+```
+
+
+```{r}
+zoox_BW_data
+```
+
+```{r}
+table(zoox_BW_data$Genotype, zoox_BW_data$Dominant, zoox_BW_data$Shelf)
+```
+```{r}
+zoox_summary_long<- plyr::rename(zoox_summary_long, c("Shelf"="Transplant"))
+zoox_summary_long<- plyr::rename(zoox_summary_long, c("Symbiont_type"="Dominant", "Genotype_broad"="Genotype"))
+zoox_summary_long <- zoox_summary_long %>%
+  mutate(Transplant = as.character(Transplant)) %>%
+  mutate(Transplant = trimws(tolower(Transplant))) %>%
+  mutate(Transplant = case_when(
+    Transplant == "in"  ~ "Inshore",
+    Transplant == "off" ~ "Offshore",
+    TRUE ~ Transplant
+  ))
+zoox_summary_long
+zoox_summary_long<- plyr::rename(zoox_summary_long, c("Transplant"="Shelf"))
+zoox_summary_long<- plyr::rename(zoox_summary_long, c("Dominant"="Symbiont"))
+
+
+zoox_BW_data2 <- BW_wide %>%
+  left_join(zoox_summary_long, by = c("Genotype", "Shelf")) %>%
+  filter(!is.na(Percent_Change_per_day))
+zoox_BW_data2$Symbiont <- as.factor(zoox_BW_data2$Symbiont)
+zoox_BW_data2
+```
+###Symbiont prop stats
+```{r}
+zoox_BW.lm <- lm(Percent_Change_per_day~Genotype*Symbiont*Shelf, data=zoox_BW_data2, na.action=na.exclude)
+car::Anova(zoox_BW.lm, type=3)
+tukey<- emmeans(zoox_BW.lm, list(pairwise ~ Genotype:Symbiont:Shelf), adjust = "tukey", simple=c("Genotype", "Shelf"))
+tukey
+```
+
+#Fitness
+```{r}
+fitness <-  BW_wide %>%
+  dplyr::mutate(
+    Fitness_score = Percent_Change_per_day * Survival,
+  )
+fitness$Fitness_score[is.na(fitness$Fitness_score)] <- 0
+fitness
+```
+```{r}
+fitness.lme <- lm(Fitness_score~Genotype*Shelf, data=fitness, na.action=na.exclude)
+car::Anova(fitness.lme, type=3)
+tukey<- emmeans(fitness.lme, list(pairwise ~ Genotype), adjust = "tukey")
+tukey
+```
+
+```{r}
+library(Rmisc)
+fitness_sum<-summarySE(fitness, measurevar="Fitness_score", groupvars=c("Origin","Shelf"), na.rm=TRUE)
+fitness_sum <- na.omit(fitness_sum)
+fitness_sum
+
+fitness_sum2<-summarySE(fitness, measurevar="Fitness_score", groupvars=c("Origin","Shelf","Genotype"), na.rm=TRUE)
+fitness_sum2 <- na.omit(fitness_sum2)
+fitness_sum2
+```
+
+###Figure
+```{r}
+fit_fig<-ggplot(fitness_sum, aes(y=Fitness_score, x=Shelf, color=Origin,group=interaction(Origin)))+ 
+  #geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_path(position=position_dodge(width=0.3))+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  geom_errorbar(aes(ymin=Fitness_score-se, ymax=Fitness_score+se, width= 0.2), position=position_dodge(width=0.3),stat="identity") +
+  scale_y_continuous(expression(Fitness~score), limits=c(0,0.03))+  
+  scale_color_manual("Origin", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(vjust=0.5, size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position=c(0.12,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+fit_fig
+```
+```{r}
+fit_fig2<-ggplot(fitness_sum2, aes(y=Fitness_score, reorder(x=Genotype, -Fitness_score), color=Shelf,group=interaction(Shelf,Genotype)))+ 
+  geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  geom_errorbar(aes(ymin=Fitness_score-se, ymax=Fitness_score+se, width= 0.5), position=position_dodge(width=0.3),stat="identity") +
+ #geom_text(aes(y = Mean_Percent_Change_per_day + 0.012, 
+              #label = paste0("n = ", n)),
+          #position = position_dodge(width = 0.3),
+          #vjust = 0, size = 4)+
+  #scale_y_continuous(expression(Relative~change~'in'~net~calcification~("%"~Delta~'\U2219'~day^{-1})))+  
+  scale_color_manual("Shelf", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+fit_fig2
+```
+
+
+```{r}
+library(dplyr)
+#Local specialization values are defined as the difference in fitness score (G*S only) of a genet at its origin and destination reef, divided by the mean fitness score of all conspecifics at the destination reef. Positive values indicate local site specialization; negative values indicate destination reef favorable.
+fitness
+```
+
+```{r}
+fitness <- fitness %>%
+  mutate(
+    Origin_new = case_when(
+      Genotype %in% c("A", "B1", "B2", "B3", "B4", "BLY") ~ "Inshore",
+      TRUE ~ "Offshore"
+    )) %>%
+  mutate(Genotype.ID = sub("_.*", "", Coral.ID))%>%
+  filter(!is.na(Shelf))
+fitness
+
+fitness_summary <- fitness %>%
+  group_by(Coral.ID, Genotype, Origin_new, Shelf) %>%
+  dplyr::summarise(Fitness_score = mean(Fitness_score, na.rm = TRUE), .groups = "drop")
+fitness_summary
+
+fitness_summary2 <- fitness %>%
+  group_by(Origin_new, Shelf) %>%
+  dplyr::summarise(Fitness_score = mean(Fitness_score, na.rm = TRUE), .groups = "drop")
+fitness_summary2
+
+# Step 2: Pivot wider so you can compare origin vs destination fitness for each genet
+fitness_wide <- fitness_summary %>%
+  dplyr::select(Coral.ID, Genotype, Origin_new, Shelf, Fitness_score) %>%
+  pivot_wider(names_from = Shelf, values_from = Fitness_score, names_prefix = "Fitness_")
+fitness_wide
+
+# Step 3: Join the mean fitness at destination for conspecifics
+mean_fitness_dest <- fitness_summary %>%
+  group_by(Origin_new,Shelf) %>%
+  dplyr::summarise(mean_dest = mean(Fitness_score, na.rm = TRUE))
+mean_fitness_dest
+
+# Step 4: Merge in mean fitness at destination
+fitness_wide <- fitness_wide %>%
+  mutate(
+    Fitness_origin = case_when(
+      Origin_new == "Inshore" ~ Fitness_Inshore,
+      Origin_new == "Offshore" ~ Fitness_Offshore,
+      TRUE ~ NA_real_
+    ),
+    Fitness_dest = case_when(
+      Origin_new == "Inshore" ~ Fitness_Offshore,
+      Origin_new == "Offshore" ~ Fitness_Inshore,
+      TRUE ~ NA_real_
+    ),
+    mean_dest = case_when(
+      Origin_new == "Inshore" ~ 0.01726954,
+      Origin_new == "Offshore" ~ 0.02393685,
+      TRUE ~ NA_real_
+    ),
+    Local_specialization = (Fitness_origin - Fitness_dest) / mean_dest
+  )
+fitness_wide
+```
+
+```{r}
+library(Rmisc)
+specialization_sum<-summarySE(fitness_wide, measurevar="Local_specialization", groupvars=c("Genotype","Origin_new"), na.rm=TRUE)
+#specialization_sum <- na.omit(specialization_sum)
+specialization_sum
+```
+```{r}
+specialization_counts <- fitness_specialization %>%
+  group_by(Genotype) %>%
+  dplyr::summarise(
+    total = n(),
+    negative = sum(specialization < 0, na.rm = TRUE),
+    positive = sum(specialization > 0, na.rm = TRUE),
+    percent_negative = round((negative / total) * 100, 1) #negative values indicate destination reef favorable.
+  )
+specialization_counts
+```
+
+```{r}
+specialization_counts_fig<-ggplot(specialization_counts, aes(x=reorder(Genotype, -percent_negative), y=percent_negative))+ 
+  #geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  #geom_path(position=position_dodge(width=0.3))+
+  geom_bar(stat="identity")+
+  #geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  scale_y_continuous(expression(Destination~favorable~("%")), limits=c(0,100),breaks=c(0,25,50,75,100))+
+  #geom_errorbar(aes(ymin=Fitness_score-se, ymax=Fitness_score+se, width= 0.2), position=position_dodge(width=0.3),stat="identity") +
+  #scale_y_continuous(expression(Fitness~score), limits=c(0,0.03))+  
+  #scale_color_manual("Origin", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(vjust=0.5, size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position=c(0.12,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+specialization_counts_fig
+```
+```{r}
+inset_grob <- ggplotGrob(specialization_counts_fig)
+```
+
+
+```{r}
+specialization_fig<-ggplot(fitness_wide, aes(x = reorder(Genotype.ID, Local_specialization), y = Local_specialization, fill = Origin_new)) +
+  geom_bar(stat="identity")+
+  geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  #geom_col(stat = "summary", fun = "mean") +  # Show mean specialization
+  #coord_flip() +
+  scale_fill_manual("Origin_new", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(vjust=0.5, size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position=c(0.12,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+specialization_fig
+```
+```{r}
+specialization_fig<- specialization_fig +
+  annotation_custom(
+    grob = inset_grob,
+    xmin = 4, xmax = 40,
+    ymin = 0, ymax = 6
+  )
+specialization_fig
+```
+
+
+```{r}
+specialization_fig2<-ggplot(fitness_specialization, aes(x = Coral.ID, y = specialization, fill = Origin)) +
+  geom_bar(stat="identity")+
+  facet_wrap(~Genotype, scale="free", nrow=1)+  #geom_col(stat = "summary", fun = "mean") +  # Show mean specialization
+  #coord_flip() +
+  scale_fill_manual("Origin", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12, angle=90),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(vjust=0.5, size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        #legend.position=c(0.12,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(size=12))
+specialization_fig2
+```
+
+```{r}
+pam2_all_1 <- pam2_all %>%
+  filter(Date == as.Date("2018-08-01")) %>%
+  mutate(Genotype = case_when(
+    str_detect(Colony.ID, "^A") ~ "A",
+    str_detect(Colony.ID, "^B1") ~ "B1",
+    str_detect(Colony.ID, "^B2") ~ "B2",
+    str_detect(Colony.ID, "^B3") ~ "B3",
+    str_detect(Colony.ID, "^B4") ~ "B4",
+    str_detect(Colony.ID, "^B5") | str_detect(Colony.ID, "^B6") ~ "BLY",
+    str_detect(Colony.ID, "^C") ~ "C",
+    TRUE ~ NA_character_
+  ))
+pam2_all_1
+dominant_symbionts<- plyr::rename(dominant_symbionts, c("Shelf"="Transplant1"))
+dominant_symbionts
+zoox_pam_all <- pam2_all_1 %>%
+  left_join(dominant_symbionts, by = c("Genotype", "Transplant1")) %>%
+  filter(!is.na(Yield))
+zoox_pam_all$Dominant <- as.factor(zoox_pam_all$Dominant)
+zoox_pam_all
+```
+
+###Symbiont prop stats
+```{r}
+zoox_yield.lm <- lm(Yield~Genotype*Transplant1, data=zoox_pam_all, na.action=na.exclude)
+car::Anova(zoox_yield.lm, type=2)
+tukey<- emmeans(zoox_yield.lm, list(pairwise ~ Transplant1), adjust = "tukey")
+tukey
+tukey<- emmeans(zoox_yield.lm, list(pairwise ~ Genotype), adjust = "tukey")
+tukey
+```
+
+```{r}
+library(Rmisc)
+yield_sum<-summarySE(zoox_pam_all, measurevar="Yield", groupvars=c("Transplant1", "Genotype"), na.rm=TRUE)
+yield_sum
+```
+
+
+```{r}
+yield_fig2<-ggplot(yield_sum, aes(y=Yield, x=Genotype, color=Transplant1,group=interaction(Transplant1,Genotype)))+ 
+  #geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  geom_errorbar(aes(ymin=Yield-se, ymax=Yield+se, width= 0.5), position=position_dodge(width=0.3),stat="identity") +
+  #scale_y_continuous(expression(Relative~change~'in'~net~calcification~("%"~Delta~'\U2219'~day^{-1})))+  
+  scale_color_manual("Transplant1", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_blank(),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position="none",
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+yield_fig2
+```
+#Fitness with symbiont
+```{r}
+pam2_all_1<- plyr::rename(pam2_all_1, c("Sample"="Coral.ID", "Transplant1"="Shelf"))
+pam_surv_bw <- merge(pam2_all_1, BW_wide, by = c("Coral.ID","Shelf", 'Genotype', "Origin"), all = TRUE)
+pam_surv_bw
+```
+
+```{r}
+fitness <-  pam_surv_bw %>%
+  mutate(
+    Fitness_score = Percent_Change_per_day * Yield * Survival,
+  )
+fitness$Fitness_score[is.na(fitness$Fitness_score)] <- 0
+fitness
+```
+
+```{r}
+library(Rmisc)
+fitness_sum<-summarySE(fitness, measurevar="Fitness_score", groupvars=c("Origin","Shelf"), na.rm=TRUE)
+fitness_sum <- na.omit(fitness_sum)
+fitness_sum
+```
+
+###Figure
+```{r}
+fit_fig<-ggplot(fitness_sum, aes(y=Fitness_score, x=Shelf, color=Origin,group=interaction(Origin)))+ 
+  #geom_hline(yintercept = 0, linetype="solid", color = 'black', size=0.7, show.legend = TRUE)+
+  geom_path(position=position_dodge(width=0.3))+
+  geom_point(size=3, position=position_dodge(width=0.3),stat="identity")+
+  geom_errorbar(aes(ymin=Fitness_score-se, ymax=Fitness_score+se, width= 0.2), position=position_dodge(width=0.3),stat="identity") +
+  scale_y_continuous(expression(Fitness~score), limits=c(0,0.03))+  
+  scale_color_manual("Origin", values=c("Offshore"= '#8073ac', "Inshore"="#b35806"))+
+  theme_classic()+
+  theme(axis.text.x=element_text(vjust=0.5, size=12),
+        axis.text.y=element_text(vjust=0.5, size=12),
+        axis.title.x=element_text(vjust=0.5, size=12),
+        axis.title.y=element_text(size=12),
+        legend.text = element_text(vjust=0.5, size=12),
+        legend.position=c(0.12,0.85),
+        panel.background= element_rect(fill=NA, color='black'),
+        strip.text = element_text(face="italic", size=12))
+fit_fig
+```
+```{r}
+library(cowplot)
+surv_bw_fitness<-plot_grid(area_surv,BW_fig2,fit_fig, nrow=1,ncol=3,align="h", axis = "bt")
+surv_bw_fitness<-plot_grid(surv_bw_fitness, specialization_fig, nrow=3,ncol=1,align="h", axis = "bt")
+surv_bw_fitness
+```
+
+
+
